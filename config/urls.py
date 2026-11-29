@@ -11,6 +11,7 @@ admin.site.index_title = "Gestão"
 # Rotas da API v1: cada app de domínio inclui as suas aqui.
 api_v1 = [
     path("auth/", include("apps.usuarios.urls_auth")),
+    path("", include("apps.produtos.urls")),
 ]
 
 urlpatterns = [

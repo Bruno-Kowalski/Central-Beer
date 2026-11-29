@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     # Projeto
     "apps.core.apps.CoreConfig",
     "apps.usuarios.apps.UsuariosConfig",
+    "apps.produtos.apps.ProdutosConfig",
 ]
 
 AUTH_USER_MODEL = "usuarios.Usuario"
