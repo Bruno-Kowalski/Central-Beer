@@ -5,10 +5,7 @@ from django.utils import timezone
 
 
 class MovimentacaoEstoque(models.Model):
-    """Registro imutável de cada alteração no saldo de um produto.
-
-    O campo `venda` (FK para Venda, nulo) entra junto com o app de vendas.
-    """
+    """Registro imutável de cada alteração no saldo de um produto."""
 
     class Tipo(models.TextChoices):
         ENTRADA = "ENTRADA", "Entrada"
@@ -35,6 +32,16 @@ class MovimentacaoEstoque(models.Model):
         related_name="movimentacoes_estoque",
         verbose_name="usuário",
         db_column="USUARIO_ID",
+    )
+    # Preenchido nas movimentações de VENDA e ESTORNO.
+    venda = models.ForeignKey(
+        "vendas.Venda",
+        on_delete=models.PROTECT,
+        related_name="movimentacoes_estoque",
+        null=True,
+        blank=True,
+        verbose_name="venda",
+        db_column="VENDA_ID",
     )
     tipo = models.CharField("tipo", max_length=20, choices=Tipo.choices, db_column="TIPO")
     quantidade_unidades = models.PositiveIntegerField(
@@ -65,6 +72,14 @@ class MovimentacaoEstoque(models.Model):
             models.CheckConstraint(
                 condition=~Q(tipo__in=["AJUSTE_POSITIVO", "AJUSTE_NEGATIVO"]) | ~Q(motivo=""),
                 name="ck_mov_estoque_ajuste_exige_motivo",
+            ),
+            # Venda e estorno sempre apontam para a venda; os demais tipos nunca.
+            models.CheckConstraint(
+                condition=(
+                    Q(tipo__in=["VENDA", "ESTORNO"], venda__isnull=False)
+                    | (~Q(tipo__in=["VENDA", "ESTORNO"]) & Q(venda__isnull=True))
+                ),
+                name="ck_mov_estoque_venda_coerente",
             ),
         ]
 

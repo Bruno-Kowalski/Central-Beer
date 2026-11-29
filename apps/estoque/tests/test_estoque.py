@@ -183,26 +183,13 @@ class ServicesTests(BaseEstoqueTest):
             )
         self.assertEqual(ctx.exception.codigo, "motivo_obrigatorio")
 
-    def test_aplicar_movimentacao_de_venda_baixa_e_bloqueia_saldo_negativo(self):
-        services.registrar_entrada(produto_id=self.lata.id, usuario=self.admin, quantidade=5)
-        with transaction.atomic():
-            produto = services.bloquear_produto(self.lata.id)
-            services.aplicar_movimentacao(
-                produto, usuario=self.atendente, tipo=Tipo.VENDA, quantidade_unidades=5
+    def test_movimentacao_de_venda_exige_venda_no_banco(self):
+        # VENDA e ESTORNO são cobertos com vendas reais em apps/vendas/tests.
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            MovimentacaoEstoque.objects.create(
+                produto=self.lata, usuario=self.admin, tipo=Tipo.VENDA,
+                quantidade_unidades=1, saldo_resultante_unidades=0,
             )
-        self.assertEqual(self.saldo(), 0)
-        with self.assertRaises(RegraNegocioError), transaction.atomic():
-            produto = services.bloquear_produto(self.lata.id)
-            services.aplicar_movimentacao(produto, usuario=self.atendente, tipo=Tipo.VENDA, quantidade_unidades=1)
-        self.assertEqual(self.saldo(), 0)
-
-    def test_estorno_devolve_saldo(self):
-        with transaction.atomic():
-            produto = services.bloquear_produto(self.lata.id)
-            mov = services.aplicar_movimentacao(
-                produto, usuario=self.admin, tipo=Tipo.ESTORNO, quantidade_unidades=3, motivo="Cancelamento"
-            )
-        self.assertEqual(mov.saldo_resultante_unidades, 3)
 
 
 class SaldosTests(BaseEstoqueTest):
