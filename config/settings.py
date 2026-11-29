@@ -7,6 +7,7 @@ Veja .env.example e a seção 13 do CLAUDE.md.
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
@@ -77,6 +78,9 @@ INSTALLED_APPS = [
     # Terceiros
     "corsheaders",
     "rest_framework",
+    "rest_framework_simplejwt",
+    "rest_framework_simplejwt.token_blacklist",
+    "drf_spectacular",
     "django_filters",
     # Projeto
     "apps.core.apps.CoreConfig",
@@ -211,8 +215,70 @@ REST_FRAMEWORK = {
         "anon": "30/minute",
         "login": "10/minute",
     },
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.core.exceptions.tratador_excecoes",
     "DATETIME_FORMAT": "iso-8601",
+}
+
+# ---------------------------------------------------------------------------
+# JWT (djangorestframework-simplejwt)
+# ---------------------------------------------------------------------------
+
+JWT_SIGNING_KEY = os.getenv("JWT_SIGNING_KEY") or SECRET_KEY
+
+# HS256 exige chave de pelo menos 32 bytes (RFC 7518, seção 3.2).
+if not DEBUG and len(JWT_SIGNING_KEY.encode()) < 32:
+    raise ImproperlyConfigured(
+        "A chave de assinatura JWT (JWT_SIGNING_KEY ou DJANGO_SECRET_KEY) precisa ter "
+        "pelo menos 32 bytes em produção."
+    )
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env_int("JWT_ACCESS_MINUTES", 30)),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=env_int("JWT_REFRESH_DAYS", 1)),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": True,
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "SIGNING_KEY": JWT_SIGNING_KEY,
+    "ALGORITHM": "HS256",
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+}
+
+# ---------------------------------------------------------------------------
+# OpenAPI / Swagger (drf-spectacular)
+# ---------------------------------------------------------------------------
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "CentralBeer API",
+    "DESCRIPTION": (
+        "API REST do CentralBeer — gestão de produtos, estoque, vendas e caixa de uma "
+        "distribuidora de bebidas.\n\n"
+        "**Autenticação:** faça `POST /api/v1/auth/login/`, copie o `access` e use o botão "
+        "**Authorize** (o prefixo `Bearer` é adicionado automaticamente).\n\n"
+        "**Convenções:** valores monetários em centavos inteiros (campos `_centavos`), "
+        "datas em ISO 8601 com fuso, listas paginadas com 20 itens por página e erros no "
+        "formato `{detail, codigo, erros}`."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": r"/api/v1",
+    "SWAGGER_UI_SETTINGS": {
+        "persistAuthorization": True,
+        "displayRequestDuration": True,
+    },
+    "TAGS": [
+        {"name": "Autenticação", "description": "Login, renovação e revogação de tokens JWT."},
+        {"name": "Usuários"},
+        {"name": "Categorias"},
+        {"name": "Produtos"},
+        {"name": "Estoque"},
+        {"name": "Caixa"},
+        {"name": "Vendas"},
+        {"name": "Relatórios"},
+    ],
 }
 
 # ---------------------------------------------------------------------------

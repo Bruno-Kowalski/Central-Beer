@@ -76,7 +76,7 @@ def tratador_excecoes(exc, context):
         response.data = _corpo("Dados inválidos.", "dados_invalidos", erros)
         return response
 
-    codigo = getattr(exc, "default_code", "erro")
+    codigo = _codigo(exc)
     if isinstance(exc, exceptions.Throttled):
         detail = MENSAGENS_PADRAO["throttled"]
     else:
@@ -84,3 +84,13 @@ def tratador_excecoes(exc, context):
         detail = str(detail) if detail else MENSAGENS_PADRAO.get(codigo, "Erro na requisição.")
     response.data = _corpo(detail, codigo)
     return response
+
+
+def _codigo(exc):
+    """Código específico da exceção (ex.: 'token_not_valid', 'no_active_account') ou o padrão."""
+    codes = exc.get_codes() if hasattr(exc, "get_codes") else None
+    if isinstance(codes, str):
+        return codes
+    if isinstance(codes, dict) and isinstance(codes.get("code"), str):
+        return codes["code"]  # InvalidToken do simplejwt: {"detail", "code", "messages"}
+    return getattr(exc, "default_code", "erro")
