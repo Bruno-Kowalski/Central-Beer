@@ -12,6 +12,7 @@ admin.site.index_title = "Gestão"
 api_v1 = [
     path("auth/", include("apps.usuarios.urls_auth")),
     path("", include("apps.produtos.urls")),
+    path("", include("apps.estoque.urls")),
 ]
 
 urlpatterns = [
