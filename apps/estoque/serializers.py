@@ -54,6 +54,7 @@ class MovimentacaoEstoqueSerializer(serializers.ModelSerializer):
             "id",
             "produto",
             "usuario",
+            "venda",
             "tipo",
             "quantidade_unidades",
             "saldo_resultante_unidades",

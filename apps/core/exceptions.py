@@ -32,6 +32,13 @@ class ConflitoError(RegraNegocioError):
     codigo_padrao = "conflito"
 
 
+class AutorizacaoNegadaError(RegraNegocioError):
+    """Operação que exige autorização de outro perfil não foi autorizada (HTTP 403)."""
+
+    status_code = status.HTTP_403_FORBIDDEN
+    codigo_padrao = "autorizacao_negada"
+
+
 MENSAGENS_PADRAO = {
     "not_authenticated": "Autenticação necessária.",
     "authentication_failed": "Credenciais inválidas.",

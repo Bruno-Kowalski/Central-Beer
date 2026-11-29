@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from django.db.models import Sum
+from django.db.models import Count, Sum
 
 from apps.core.choices import FormaPagamento, valores_por_forma
 
@@ -31,10 +31,31 @@ def totais_vendas(caixa):
     """Totais das vendas FINALIZADAS do caixa por forma de pagamento e dos cancelamentos.
 
     `por_forma` soma o `valor_aplicado_centavos` dos pagamentos (em dinheiro, o
-    valor já líquido do troco). O app de vendas entra na etapa 6; até lá não
-    há vendas a somar.
+    valor já líquido do troco).
     """
-    return TotaisVendas()
+    from apps.vendas.models import Pagamento, Venda  # import local: vendas depende de caixa
+
+    totais = TotaisVendas()
+    por_status = (
+        Venda.objects.filter(caixa=caixa)
+        .values("status")
+        .annotate(quantidade=Count("id"), total=Sum("total_centavos"))
+    )
+    for linha in por_status:
+        if linha["status"] == Venda.Status.FINALIZADA:
+            totais.quantidade, totais.total_centavos = linha["quantidade"], linha["total"] or 0
+        else:
+            totais.cancelamentos_quantidade = linha["quantidade"]
+            totais.cancelamentos_total_centavos = linha["total"] or 0
+
+    por_forma = (
+        Pagamento.objects.filter(venda__caixa=caixa, venda__status=Venda.Status.FINALIZADA)
+        .values("forma")
+        .annotate(total=Sum("valor_aplicado_centavos"))
+    )
+    for linha in por_forma:
+        totais.por_forma[linha["forma"]] = linha["total"] or 0
+    return totais
 
 
 def _somar_movimentacoes(caixa, tipo):
