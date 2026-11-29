@@ -86,6 +86,7 @@ INSTALLED_APPS = [
     "apps.core.apps.CoreConfig",
     "apps.usuarios.apps.UsuariosConfig",
     "apps.produtos.apps.ProdutosConfig",
+    "apps.estoque.apps.EstoqueConfig",
 ]
 
 AUTH_USER_MODEL = "usuarios.Usuario"
@@ -269,6 +270,13 @@ SPECTACULAR_SETTINGS = {
     "SWAGGER_UI_SETTINGS": {
         "persistAuthorization": True,
         "displayRequestDuration": True,
+    },
+    # Nomes estáveis para enums com o mesmo nome de campo em serializers diferentes.
+    "ENUM_NAME_OVERRIDES": {
+        "TipoMovimentacaoEstoqueEnum": "apps.estoque.models.MovimentacaoEstoque.Tipo",
+        "TipoAjusteEstoqueEnum": "apps.estoque.serializers.TIPOS_AJUSTE_CHOICES",
+        "ModoQuantidadeEnum": "apps.core.choices.ModoQuantidade",
+        "PerfilEnum": "apps.usuarios.models.Usuario.Perfil",
     },
     "TAGS": [
         {"name": "Autenticação", "description": "Login, renovação e revogação de tokens JWT."},
