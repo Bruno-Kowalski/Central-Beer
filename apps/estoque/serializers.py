@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.core.choices import ModoQuantidade
 from apps.produtos.models import Produto
-from apps.usuarios.models import Usuario
+from apps.usuarios.serializers import UsuarioNomeSerializer
 
 from .models import MovimentacaoEstoque
 
@@ -44,16 +44,9 @@ class _ProdutoResumoSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class _UsuarioResumoSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Usuario
-        fields = ["id", "nome"]
-        read_only_fields = fields
-
-
 class MovimentacaoEstoqueSerializer(serializers.ModelSerializer):
     produto = _ProdutoResumoSerializer(read_only=True)
-    usuario = _UsuarioResumoSerializer(read_only=True)
+    usuario = UsuarioNomeSerializer(read_only=True)
 
     class Meta:
         model = MovimentacaoEstoque

@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     "apps.usuarios.apps.UsuariosConfig",
     "apps.produtos.apps.ProdutosConfig",
     "apps.estoque.apps.EstoqueConfig",
+    "apps.caixa.apps.CaixaConfig",
 ]
 
 AUTH_USER_MODEL = "usuarios.Usuario"
@@ -277,6 +278,9 @@ SPECTACULAR_SETTINGS = {
         "TipoAjusteEstoqueEnum": "apps.estoque.serializers.TIPOS_AJUSTE_CHOICES",
         "ModoQuantidadeEnum": "apps.core.choices.ModoQuantidade",
         "PerfilEnum": "apps.usuarios.models.Usuario.Perfil",
+        "FormaPagamentoEnum": "apps.core.choices.FormaPagamento",
+        "StatusCaixaEnum": "apps.caixa.models.Caixa.Status",
+        "TipoMovimentacaoCaixaEnum": "apps.caixa.models.MovimentacaoCaixa.Tipo",
     },
     "TAGS": [
         {"name": "Autenticação", "description": "Login, renovação e revogação de tokens JWT."},

@@ -13,6 +13,7 @@ api_v1 = [
     path("auth/", include("apps.usuarios.urls_auth")),
     path("", include("apps.produtos.urls")),
     path("", include("apps.estoque.urls")),
+    path("", include("apps.caixa.urls")),
 ]
 
 urlpatterns = [
