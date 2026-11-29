@@ -15,6 +15,15 @@ class UsuarioResumoSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class UsuarioNomeSerializer(serializers.ModelSerializer):
+    """Identificação mínima do usuário em registros de histórico (id e nome)."""
+
+    class Meta:
+        model = Usuario
+        fields = ["id", "nome"]
+        read_only_fields = fields
+
+
 class LoginSerializer(TokenObtainPairSerializer):
     """Login JWT: devolve access, refresh e os dados do usuário.
 
