@@ -3,7 +3,7 @@
 import re
 
 from django.conf import settings
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 
 class CabecalhosSegurancaTests(TestCase):
@@ -47,6 +47,12 @@ class CabecalhosSegurancaTests(TestCase):
         self.assertNotIn("@latest", html)
         self.assertIn(f"redoc@{settings.REDOC_VERSAO}/bundles/redoc.standalone.js", html)
 
+    # Com DEBUG=False (CI) o storage é o manifest do WhiteNoise, que exige collectstatic:
+    # aqui basta o storage simples para renderizar a página de login do Admin.
+    @override_settings(STORAGES={
+        **settings.STORAGES,
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    })
     def test_cookie_csrf_nao_e_acessivel_por_javascript(self):
         resposta = self.client.get("/admin/login/")
         self.assertTrue(resposta.cookies["csrftoken"]["httponly"])
