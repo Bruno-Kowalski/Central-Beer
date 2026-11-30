@@ -84,7 +84,7 @@ jobs:
         run: docker build -t centralbeer-backend:ci .
 
   frontend:
-    name: Frontend (lint e build)
+    name: Frontend (lint, testes e build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -98,6 +98,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Testes de interface (Vitest + Testing Library)
+        run: npm test
       - name: Build
         env:
           VITE_API_URL: https://exemplo.onrender.com/api/v1

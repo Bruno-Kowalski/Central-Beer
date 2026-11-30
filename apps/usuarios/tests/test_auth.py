@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from apps.core.permissions import EhAdministrador
+from apps.core.tests.test_cabecalhos_seguranca import ESTATICOS_SIMPLES
 from apps.usuarios.models import Usuario
 
 SENHA = "Senha-Forte-123"
@@ -217,6 +218,7 @@ class DocumentacaoOpenAPITests(TestCase):
         self.assertIn("/api/v1/auth/login/", schema)
         self.assertIn("jwtAuth", schema)
 
+    @ESTATICOS_SIMPLES
     def test_rotas_de_documentacao_sao_publicas(self):
         for url in ("/api/schema/", "/api/docs/", "/api/redoc/"):
             with self.subTest(url=url):

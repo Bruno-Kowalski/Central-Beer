@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
     "drf_spectacular",
+    "drf_spectacular_sidecar",  # Swagger UI e ReDoc servidos pelo próprio backend (sem CDN)
     "django_filters",
     # Projeto
     "apps.core.apps.CoreConfig",
@@ -259,13 +260,6 @@ SIMPLE_JWT = {
 # OpenAPI / Swagger (drf-spectacular)
 # ---------------------------------------------------------------------------
 
-# Swagger UI e ReDoc vêm da CDN em versões FIXAS (nunca "@latest"): versões publicadas no
-# npm são imutáveis, e a CSP das páginas libera só estes caminhos exatos.
-SWAGGER_UI_VERSAO = "5.36.0"
-REDOC_VERSAO = "2.5.4"  # a 3.x exige <script type="module">, que o template do drf-spectacular não usa
-CDN_SWAGGER_UI = f"https://cdn.jsdelivr.net/npm/swagger-ui-dist@{SWAGGER_UI_VERSAO}"
-CDN_REDOC = f"https://cdn.jsdelivr.net/npm/redoc@{REDOC_VERSAO}"
-
 SPECTACULAR_SETTINGS = {
     "TITLE": "CentralBeer API",
     "DESCRIPTION": (
@@ -281,9 +275,11 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "SCHEMA_PATH_PREFIX": r"/api/v1",
-    "SWAGGER_UI_DIST": CDN_SWAGGER_UI,
-    "SWAGGER_UI_FAVICON_HREF": f"{CDN_SWAGGER_UI}/favicon-32x32.png",
-    "REDOC_DIST": CDN_REDOC,
+    # Arquivos do Swagger UI e do ReDoc vêm do pacote drf-spectacular-sidecar (versão fixa no
+    # requirements.txt) e são servidos pelo WhiteNoise: nenhum script de terceiros carregado de CDN.
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
     "SWAGGER_UI_SETTINGS": {
         "persistAuthorization": True,
         "displayRequestDuration": True,
@@ -339,11 +335,12 @@ CSRF_COOKIE_HTTPONLY = True
 CSP_API = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 CSP_PAGINAS = "; ".join([
     "default-src 'self'",
-    f"script-src 'self' {CDN_SWAGGER_UI}/ {CDN_REDOC}/",
-    # Os templates do Swagger/ReDoc e do Django Admin têm blocos <style> próprios.
-    f"style-src 'self' 'unsafe-inline' {CDN_SWAGGER_UI}/ https://fonts.googleapis.com",
+    "script-src 'self'",
+    # Os templates do Swagger/ReDoc e do Django Admin têm blocos <style> próprios;
+    # o template do ReDoc carrega as fontes Montserrat/Roboto do Google Fonts.
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
-    f"img-src 'self' data: {CDN_SWAGGER_UI}/",
+    "img-src 'self' data:",
     "worker-src 'self' blob:",  # o ReDoc processa o schema num Web Worker
     "connect-src 'self'",
     "frame-ancestors 'none'",
