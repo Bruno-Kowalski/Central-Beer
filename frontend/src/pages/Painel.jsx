@@ -4,7 +4,6 @@ import api from "../api/client";
 import { ErroCarregamento } from "../components/Estado";
 import { useApi } from "../hooks/useApi";
 import { useAuth } from "../hooks/useAuth";
-import { modulosVisiveis } from "../rotas";
 import { formatarCentavos, formatarDataHora, hojeISO } from "../utils/formatacao";
 
 /** Busca os indicadores em paralelo; cada um falha sozinho sem derrubar os outros. */
@@ -55,7 +54,7 @@ function Indicador({ numero, titulo, valor, legenda, destaque, link }) {
 }
 
 export default function Painel() {
-  const { usuario, ehAdmin } = useAuth();
+  const { usuario } = useAuth();
   const { dados, erro, carregando, recarregar } = useApi(carregarIndicadores);
   const primeiroNome = usuario.nome.split(" ")[0];
   const caixa = dados?.caixa;
@@ -64,12 +63,7 @@ export default function Painel() {
   return (
     <>
       <section className="welcome-section">
-        <div>
-          <span className="eyebrow">VISÃO GERAL</span>
-          <h1>Olá, {primeiroNome}.</h1>
-          <p>Centralize a gestão de produtos, estoque, vendas e caixa em um único lugar.</p>
-        </div>
-        <div className="welcome-symbol">CB</div>
+        <h1>Olá, {primeiroNome}</h1>
       </section>
 
       <section className="section-block">
@@ -159,25 +153,6 @@ export default function Painel() {
             )}
           </div>
         )}
-      </section>
-
-      <section className="section-block">
-        <div className="section-heading">
-          <h2>Módulos do sistema</h2>
-          <p>Acesse as áreas disponíveis para o seu perfil.</p>
-        </div>
-        <div className="module-grid">
-          {modulosVisiveis(ehAdmin).map((modulo) => (
-            <Link to={modulo.caminho} className="module-card" key={modulo.caminho}>
-              <div className="module-card-header">
-                <span className="module-code">{modulo.codigo}</span>
-                {modulo.somenteAdmin && <span className="planned-tag">ADMINISTRADOR</span>}
-              </div>
-              <h3>{modulo.nome}</h3>
-              <p>{modulo.descricao}</p>
-            </Link>
-          ))}
-        </div>
       </section>
     </>
   );
