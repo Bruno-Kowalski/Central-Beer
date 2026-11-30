@@ -72,3 +72,45 @@ class LogoutSerializer(serializers.Serializer):
 
     def save(self, **kwargs):
         self.context["token"].blacklist()
+
+
+# --- Gestão de usuários (somente administradores) --------------------------
+
+
+class UsuarioSerializer(serializers.ModelSerializer):
+    """Conta de acesso. A senha nunca é devolvida."""
+
+    ultimo_acesso = serializers.DateTimeField(source="last_login", read_only=True, allow_null=True)
+
+    class Meta:
+        model = Usuario
+        fields = ["id", "username", "nome", "perfil", "ativo", "criado_em", "ultimo_acesso"]
+        read_only_fields = fields
+
+
+class UsuarioCriacaoSerializer(serializers.Serializer):
+    username = serializers.RegexField(
+        r"^[\w.@+-]+$",
+        max_length=150,
+        help_text="Nome de acesso: letras, números e . @ + - _",
+        error_messages={"invalid": "Use apenas letras, números e os caracteres . @ + - _"},
+    )
+    nome = serializers.CharField(max_length=150)
+    perfil = serializers.ChoiceField(choices=Usuario.Perfil.choices, default=Usuario.Perfil.ATENDENTE)
+    ativo = serializers.BooleanField(default=True)
+    password = serializers.CharField(
+        write_only=True, trim_whitespace=False, style={"input_type": "password"},
+        help_text="Senha inicial (mínimo de 8 caracteres, não pode ser comum nem só números).",
+    )
+
+
+class UsuarioAlteracaoSerializer(serializers.Serializer):
+    """Alteração parcial: envie só o que mudar. O username não é alterável."""
+
+    nome = serializers.CharField(max_length=150, required=False)
+    perfil = serializers.ChoiceField(choices=Usuario.Perfil.choices, required=False)
+    ativo = serializers.BooleanField(required=False)
+    password = serializers.CharField(
+        write_only=True, required=False, trim_whitespace=False, style={"input_type": "password"},
+        help_text="Nova senha. Ao trocar, as sessões abertas do usuário são encerradas.",
+    )
