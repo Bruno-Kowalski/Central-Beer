@@ -93,6 +93,10 @@ Na cópia local, só para a varredura ativa, o limite de requisições foi aumen
 | --- | --- | --- | --- | --- |
 | API scan ativo (local) | 0 | 2 | 119 | **Nenhum erro 500.** Restaram: "SQL Injection" no `POST /categorias/`, falso positivo (o texto do ataque é gravado literalmente como nome; ao repetir `AND 1=1`, a resposta é "nome duplicado", e com `AND 1=2` é 201), e o Content-Type do achado 10. |
 | Baseline — páginas da API (local) | 0 | 6 | 62 | CSP, Permissions-Policy, CORP, COOP e o cookie resolvidos. `style-src 'unsafe-inline'` e COEP aparecem só em `/api/docs/` (riscos aceitos). |
+| Baseline — front (**produção**, após o deploy) | 0 | 6 | 62 | Antes: 9 avisos. CSP sem `unsafe-inline`, Permissions-Policy e COOP/CORP/COEP resolvidos. O HSTS ainda faltava só no `/robots.txt`, que o Render respondia com um 404 próprio, sem os cabeçalhos configurados. Corrigido com um `robots.txt` real (que também pede para buscadores não indexarem o sistema). Os demais avisos são informativos de cache e de SPA. |
+| Baseline — API (**produção**, após o deploy) | 0 | 7 | 61 | Antes: 10 avisos. CSP, Permissions-Policy, CORP, COOP e cookie resolvidos. Restam só os riscos aceitos das páginas de documentação e informativos de cache. |
+
+Em produção, o front e o ReDoc foram conferidos no navegador depois do deploy: sem violações de CSP ou COEP no console, e o ReDoc voltou a renderizar.
 
 Os cabeçalhos e o comportamento corrigidos têm testes automatizados em `apps/core/tests/test_cabecalhos_seguranca.py` e `apps/produtos/tests/test_produtos.py`, que rodam no CI.
 
