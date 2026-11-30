@@ -1,6 +1,6 @@
 # Integração Externa — Focus NFe (NFC-e)
 
-A integração externa do CentralBeer é a **emissão da NFC-e** (Nota Fiscal de Consumidor Eletrônica, modelo 65) pela API da [Focus NFe](https://focusnfe.com.br/doc/). A decisão e as alternativas estão no [ADR-006](../modelagem/arquitetura/decisoes/ADR-006-integracao-focus-nfe.md).
+A integração externa do CentralBeer é a **emissão da NFC-e** (Nota Fiscal de Consumidor Eletrônica, modelo 65) pela API da [Focus NFe](https://focusnfe.com.br/doc/). A decisão e as alternativas estão no [ADR-006](../decisoes-de-arquitetura.md#adr-006--emissão-de-nfc-e-pela-focus-nfe).
 
 > **Fase 1:** o [Plano de Integração Externa (PDF)](Plano%20de%20Integracao%20Externa%20-%20CentralBeer.pdf) descrevia uma consulta ao Open Food Facts para sugerir dados no cadastro de produtos. Essa integração foi **substituída** pela Focus NFe e não faz parte da implementação. O PDF foi mantido apenas como registro do planejamento.
 
