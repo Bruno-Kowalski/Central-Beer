@@ -1,38 +1,24 @@
 # Documentação — CentralBeer
 
-Esta pasta reúne a documentação da Fase 1 do projeto CentralBeer, incluindo visão do projeto, modelagem, arquitetura, API, integração externa, protótipos e planejamento.
+Esta pasta reúne a documentação do CentralBeer: o planejamento da Fase 1 (visão, modelagem, arquitetura, contrato da API, protótipos) e os registros da implementação na Fase 2 (API, integração externa, decisões de arquitetura e rastreabilidade).
 
-## Documento de Visão
+Os PDFs da Fase 1 foram mantidos como registro do planejamento. Quando a implementação mudou uma decisão deles, a mudança está explicada no README da pasta correspondente e nos [ADRs](modelagem/arquitetura/decisoes/README.md).
 
-- [Acessar documentação de Visão](visao/README.md)
+## Fase 2 — implementação
 
-## Modelagem
+| Documento | Conteúdo |
+| --- | --- |
+| [API REST](api/README.md) | Convenções, autenticação JWT, endpoints por módulo, perfis, filtros e exemplos |
+| [Integração Externa](integracao/README.md) | Emissão de NFC-e pela Focus NFe: fluxo, falhas, configuração e modo simulado |
+| [Decisões de arquitetura (ADRs)](modelagem/arquitetura/decisoes/README.md) | Monólito com SPA, banco, services, JWT, pagamentos, Focus NFe, hospedagem e desconto |
+| [Matriz de Rastreabilidade](rastreabilidade/matriz-de-rastreabilidade.md) | Funcionalidades × casos de uso × entidades × componentes × endpoints × testes |
+| Swagger (produção) | https://centralbeer-api.onrender.com/api/docs/ |
 
-- [Acessar artefatos de Modelagem](modelagem/README.md)
+## Fase 1 — planejamento
 
-A modelagem reúne:
-
-- arquitetura;
-- banco de dados;
-- casos de uso;
-- diagrama de classes.
-
-## API
-
-- [Acessar documentação da API](api/README.md)
-
-## Integração Externa
-
-- [Acessar documentação de Integração Externa](integracao/README.md)
-
-## Protótipos e Identidade Visual
-
-- [Acessar Protótipos e Identidade Visual](prototipos/README.md)
-
-## Planejamento
-
-- [Acessar documentação de Planejamento](planejamento/README.md)
-
-## Rastreabilidade
-
-- [Acessar Matriz de Rastreabilidade](rastreabilidade/matriz-de-rastreabilidade.md)
+- [Documento de Visão](visao/README.md)
+- [Modelagem](modelagem/README.md): arquitetura, banco de dados, casos de uso e diagrama de classes
+- [Contrato Inicial da API](api/README.md#contrato-da-fase-1)
+- [Plano de Integração Externa (Open Food Facts, substituído)](integracao/README.md)
+- [Protótipos e Identidade Visual](prototipos/README.md)
+- [Planejamento](planejamento/README.md)
