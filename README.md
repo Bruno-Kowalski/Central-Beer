@@ -9,11 +9,13 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-Fase_1-F5B82E" alt="Status">
-  <img src="https://img.shields.io/badge/versão-0.0.1-171717" alt="Versão">
+  <a href="https://github.com/Bruno-Kowalski/Central-Beer/actions/workflows/ci.yml"><img src="https://github.com/Bruno-Kowalski/Central-Beer/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/status-Fase_2_publicada-F5B82E" alt="Status">
+  <img src="https://img.shields.io/badge/versão-1.0.0-171717" alt="Versão">
   <img src="https://img.shields.io/badge/Python-3.12-blue" alt="Python">
   <img src="https://img.shields.io/badge/Django-5.2_LTS-darkgreen" alt="Django">
-  <img src="https://img.shields.io/badge/banco-SQLite-blue" alt="Banco">
+  <img src="https://img.shields.io/badge/React-19-61DAFB" alt="React">
+  <img src="https://img.shields.io/badge/PostgreSQL-18-336791" alt="PostgreSQL">
 </p>
 
 ---
@@ -23,9 +25,17 @@
 **Disciplina:** Desenvolvimento Web  
 **Turma / Semestre:** Turma A / 2026.2  
 **Professor(a):** Felippe Pires Ferreira  
-**Status do projeto:** Fase 1 — documentação e arquitetura  
+**Status do projeto:** Fase 2 — aplicação implementada, testada e publicada
 
-> As funcionalidades e decisões técnicas apresentadas nesta etapa representam o planejamento do CentralBeer. A implementação da aplicação ocorrerá na Fase 2.
+| Ambiente | Endereço |
+| --- | --- |
+| Aplicação (frontend) | https://centralbeer.onrender.com |
+| API REST | https://centralbeer-api.onrender.com/api/v1/ |
+| Swagger UI | https://centralbeer-api.onrender.com/api/docs/ |
+| ReDoc | https://centralbeer-api.onrender.com/api/redoc/ |
+| Health check | https://centralbeer-api.onrender.com/health/ |
+
+> A hospedagem usa o plano gratuito do Render: depois de cerca de 15 minutos sem acesso, o servidor hiberna e o primeiro acesso seguinte pode levar até 1 minuto. A tela de login avisa enquanto o servidor acorda.
 
 ---
 
@@ -36,31 +46,34 @@
 - [3. Protótipos e identidade visual](#3-protótipos-e-identidade-visual)
 - [4. Tecnologias utilizadas](#4-tecnologias-utilizadas)
 - [5. Arquitetura](#5-arquitetura)
-- [6. Documentação da Fase 1](#6-documentação-da-fase-1)
-- [7. Organização dos diretórios](#7-organização-dos-diretórios)
-- [8. Participantes](#8-participantes)
-- [9. Como executar](#9-como-executar)
-- [10. Configuração](#10-configuração)
-- [11. Testes](#11-testes)
-- [12. Uso de inteligência artificial](#12-uso-de-inteligência-artificial)
-- [13. Contribuição e fluxo de trabalho](#13-contribuição-e-fluxo-de-trabalho)
-- [14. Histórico de versões](#14-histórico-de-versões)
-- [15. Limitações e próximos passos](#15-limitações-e-próximos-passos)
-- [16. Licença, referências e contato](#16-licença-referências-e-contato)
+- [6. API REST, autenticação JWT e Swagger](#6-api-rest-autenticação-jwt-e-swagger)
+- [7. Integração externa: Focus NFe (NFC-e)](#7-integração-externa-focus-nfe-nfc-e)
+- [8. Documentação](#8-documentação)
+- [9. Organização dos diretórios](#9-organização-dos-diretórios)
+- [10. Participantes](#10-participantes)
+- [11. Como executar](#11-como-executar)
+- [12. Configuração](#12-configuração)
+- [13. Testes e qualidade](#13-testes-e-qualidade)
+- [14. Publicação (deploy)](#14-publicação-deploy)
+- [15. Uso de inteligência artificial](#15-uso-de-inteligência-artificial)
+- [16. Contribuição e fluxo de trabalho](#16-contribuição-e-fluxo-de-trabalho)
+- [17. Histórico de versões](#17-histórico-de-versões)
+- [18. Limitações e próximos passos](#18-limitações-e-próximos-passos)
+- [19. Licença, referências e contato](#19-licença-referências-e-contato)
 
 ---
 
 ## 1. Descrição do projeto
 
-O CentralBeer é uma aplicação web planejada para auxiliar a gestão de distribuidoras de bebidas. A proposta surgiu da necessidade de centralizar informações de estoque, vendas e caixa, reduzindo controles manuais e facilitando a consulta das informações durante o atendimento.
+O CentralBeer é uma aplicação web para a gestão de distribuidoras de bebidas. Ele centraliza estoque, vendas e caixa, reduzindo controles manuais e facilitando a consulta das informações durante o atendimento.
 
-O sistema reunirá cadastro de produtos, entrada de mercadorias, controle de estoque, vendas e operação de caixa. Ao finalizar uma venda, os pagamentos serão registrados e as quantidades vendidas serão descontadas automaticamente do estoque.
+O sistema reúne cadastro de produtos, entrada de mercadorias, controle de estoque, ponto de venda (PDV), operação de caixa, relatórios e emissão de NFC-e. Ao finalizar uma venda, os pagamentos são registrados, as quantidades vendidas são descontadas do estoque e a nota fiscal do consumidor é preparada e enviada automaticamente.
 
-Os recebimentos poderão ser registrados em dinheiro, PIX, débito e crédito, com possibilidade de utilização de até duas formas diferentes em uma mesma venda.
+Os recebimentos podem ser registrados em dinheiro, PIX, débito e crédito, **em quantos pagamentos forem necessários, inclusive repetindo a forma** (por exemplo, dois cartões de crédito). O troco é calculado para pagamentos em dinheiro.
 
-O estoque será controlado em unidades. Entradas e vendas também poderão utilizar caixas fechadas, sendo a conversão realizada de acordo com a quantidade de unidades por caixa definida no cadastro do produto.
+O estoque é controlado em unidades. Entradas e vendas também podem usar caixas fechadas, convertidas de acordo com a quantidade de unidades por caixa definida no cadastro do produto.
 
-A primeira versão do CentralBeer atenderá um único estabelecimento e permitirá apenas um caixa aberto por vez. Emissão fiscal, integração com SEFAZ e processamento direto de pagamentos não fazem parte do escopo inicial.
+A versão atual atende um único estabelecimento e permite apenas um caixa aberto por vez.
 
 ### Objetivos
 
@@ -70,14 +83,13 @@ A primeira versão do CentralBeer atenderá um único estabelecimento e permitir
 
 - centralizar o cadastro e a busca de produtos;
 - registrar entradas e saídas com histórico de movimentações;
-- permitir operações por unidade ou caixa fechada;
-- converter caixas em unidades automaticamente;
+- permitir operações por unidade ou caixa fechada, com conversão automática;
 - atualizar o estoque ao finalizar ou cancelar vendas;
-- registrar pagamentos em até duas formas por venda;
+- registrar pagamentos divididos em várias formas por venda;
 - controlar abertura, retiradas, reforços e fechamento de caixa;
-- apresentar relatórios de estoque, vendas e fechamento;
-- disponibilizar informações selecionadas por uma API REST;
-- consultar dados de produtos em uma API externa para auxiliar o cadastro.
+- apresentar relatórios de estoque, vendas e fechamento, com exportação CSV;
+- disponibilizar as operações por uma API REST autenticada com JWT e documentada com Swagger;
+- emitir a NFC-e das vendas por meio de uma API externa (Focus NFe).
 
 ### Público-alvo
 
@@ -88,36 +100,40 @@ A primeira versão do CentralBeer atenderá um único estabelecimento e permitir
 
 ## 2. Funcionalidades
 
-| Funcionalidade | Descrição | Status |
-| --- | --- | --- |
-| Autenticação | Login e logout com perfis de administrador e atendente. | Planejada |
-| Cadastro de produtos | Cadastro, consulta, edição, inativação e exclusão quando permitida. | Planejada |
-| Conversão de embalagens | Registro da quantidade de unidades existentes em cada caixa. | Planejada |
-| Entrada de mercadorias | Entrada manual por unidade ou caixa, com conversão para unidades. | Planejada |
-| Ajuste de estoque | Registro de perdas e correções com motivo e histórico. | Planejada |
-| Consulta de estoque | Consulta do saldo em unidades e identificação de estoque mínimo. | Planejada |
-| Busca de produtos | Pesquisa por nome, código interno, código de barras e categoria. | Planejada |
-| Venda no caixa | Inclusão de vários produtos por unidade ou caixa fechada. | Planejada |
-| Baixa automática | Atualização do estoque após a finalização da venda. | Planejada |
-| Pagamento dividido | Dinheiro, PIX, débito e crédito, com até duas formas diferentes por venda. | Planejada |
-| Abertura de caixa | Registro do operador, horário e valor inicial. | Planejada |
-| Retiradas e reforços | Movimentações de caixa com valor, responsável e motivo. | Planejada |
-| Fechamento de caixa | Conferência dos valores esperados e informados por forma de pagamento. | Planejada |
-| Cancelamento de venda | Cancelamento integral mediante autorização administrativa e regras definidas. | Planejada |
-| Relatórios | Consultas de estoque, vendas e fechamento com filtros, impressão e exportação. | Planejada |
-| API REST própria | Consulta autenticada de produtos, estoque, movimentações, vendas e caixa. | Planejada |
-| Integração externa | Consulta ao Open Food Facts pelo código de barras para auxiliar o cadastro. | Planejada |
+| Funcionalidade | Descrição | Perfil | Status |
+| --- | --- | --- | --- |
+| Autenticação | Login e logout com JWT, renovação automática da sessão e perfis Administrador e Atendente. | Todos | Implementada |
+| Visão geral | Indicadores do caixa atual, vendas do dia, estoque baixo e alerta de NFC-e pendentes. | Todos | Implementada |
+| Cadastro de produtos | Cadastro, consulta, edição, inativação e exclusão quando não há histórico. Código interno, código de barras e NCM. | Admin (escrita) | Implementada |
+| Categorias | Cadastro, renomeação, inativação e exclusão de categorias. | Admin (escrita) | Implementada |
+| Busca de produtos | Pesquisa por nome, marca, código interno e código de barras, com filtros de categoria, situação e estoque baixo. | Todos | Implementada |
+| Conversão de embalagens | Quantidade de unidades por caixa no cadastro; venda e entrada por unidade ou caixa. | — | Implementada |
+| Entrada de mercadorias | Entrada por unidade ou caixa, convertida para unidades. | Admin | Implementada |
+| Ajuste de estoque | Ajustes positivos e negativos com motivo obrigatório; o saldo nunca fica negativo. | Admin | Implementada |
+| Consulta de estoque | Saldos em unidades e caixas, destaque para o que está no mínimo ou abaixo e histórico filtrável. | Todos (histórico: Admin) | Implementada |
+| Ponto de venda (PDV) | Carrinho por unidade ou caixa, leitor de código de barras e atalhos de teclado (F2 a F10, Esc). | Todos | Implementada |
+| Pagamento dividido | Dinheiro, PIX, débito e crédito, em quantos pagamentos forem necessários, com troco em dinheiro. | Todos | Implementada |
+| Desconto autorizado | Desconto em R$ ou % sobre o total, com motivo e senha de um administrador. | Todos (autorização: Admin) | Implementada |
+| Baixa automática | Venda, itens, pagamentos e baixa de estoque gravados numa única transação. | — | Implementada |
+| Abertura de caixa | Registro do operador, horário e valor inicial; apenas um caixa aberto por vez. | Todos | Implementada |
+| Retiradas e reforços | Movimentações de caixa com valor, responsável e motivo. | Todos | Implementada |
+| Fechamento de caixa | Conferência de esperado × conferido × diferença por forma de pagamento. | Todos | Implementada |
+| Cancelamento de venda | Cancelamento integral com autorização de administrador, estorno do estoque e da NFC-e. | Autorização: Admin | Implementada |
+| NFC-e | Emissão automática após a venda, tela de notas por situação, reenvio e cancelamento em até 30 minutos. | Todos | Implementada (modo simulado) |
+| Relatórios | Estoque, vendas e fechamento de caixa, com filtros e exportação CSV. | Admin | Implementada |
+| Usuários | Criação, edição e inativação de contas; a loja nunca fica sem administrador ativo. | Admin | Implementada |
+| API REST | Todas as operações acima expostas em `/api/v1/`, com JWT e Swagger. | Conforme o perfil | Implementada |
+
+As permissões são sempre validadas no servidor; a interface apenas esconde o que o perfil não pode usar.
 
 ### Requisitos não funcionais
 
-- **Desempenho:** consultas internas devem apresentar resposta adequada ao uso operacional da aplicação.
-- **Segurança:** autenticação, autorização no servidor, proteção CSRF, HTTPS em produção e segredos fora do repositório.
-- **Usabilidade:** interface em português, responsiva e com mensagens claras para o usuário.
-- **Disponibilidade:** aplicação prevista para publicação em ambiente acessível pela Internet na Fase 2.
-- **Integridade:** venda, pagamentos e movimentações relacionadas devem manter consistência durante a persistência.
-- **Rastreabilidade:** operações relevantes registrarão responsável, data, horário e motivo quando aplicável.
-- **Manutenibilidade:** módulos organizados por responsabilidade e regras de negócio centralizadas.
-- **Recuperação:** o banco de produção deverá possuir estratégia de backup e recuperação.
+- **Segurança:** autenticação JWT com rotação e revogação de tokens, autorização no servidor, HTTPS obrigatório em produção (HSTS), CORS restrito ao frontend, CSP no frontend, limite de tentativas no login e nas autorizações de administrador, e segredos fora do repositório.
+- **Integridade:** venda, pagamentos e movimentações gravados numa única transação, com bloqueio de linhas (`select_for_update`), idempotência por `operacao_uid` e restrições (`CHECK`/`UNIQUE`) no próprio banco.
+- **Rastreabilidade:** operações relevantes registram responsável, data, horário e motivo. Vendas e produtos com histórico nunca são apagados.
+- **Usabilidade:** interface em português, responsiva a partir de 360 px, com mensagens claras e atalhos de teclado no PDV.
+- **Disponibilidade:** aplicação publicada na Internet (Render + Neon); a falha da integração fiscal nunca impede a venda.
+- **Manutenibilidade:** monólito modular com regras de negócio centralizadas em serviços, testes automatizados e CI.
 
 ---
 
@@ -148,320 +164,199 @@ A documentação completa dos protótipos e da identidade visual está disponív
 
 - Arial como fonte principal da interface;
 - Helvetica e sans-serif como alternativas;
-- títulos e valores importantes em negrito;
-- tamanho-base aproximado de 16 px para textos e formulários.
+- títulos e valores importantes em negrito.
 
 ### Estilo da interface
 
-- tema escuro com elementos dourados;
-- botões principais em destaque;
-- cartões e campos com organização simples;
-- tabelas com boa separação visual;
+- tema escuro com elementos dourados (Bootstrap 5.3 com as cores da marca);
+- menu lateral que vira gaveta em telas menores;
 - destaque para total da venda, troco e diferenças de fechamento;
-- mensagens de erro e sucesso acompanhadas de texto;
-- interface planejada para computador e dispositivos móveis.
-
-### Aplicação da logomarca
-
-- logomarca completa na tela de login e apresentação do sistema;
-- símbolo da abelha coroada em espaços menores;
-- proporções e cores da marca preservadas;
-- aplicação consistente nos materiais do projeto.
+- mensagens de erro e sucesso sempre acompanhadas de texto;
+- interface responsiva para computador e dispositivos móveis.
 
 ---
 
 ## 4. Tecnologias utilizadas
 
-As tecnologias abaixo representam a base técnica planejada para a implementação do CentralBeer na Fase 2.
-
-| Camada | Tecnologia | Versão prevista |
+| Camada | Tecnologia | Versão |
 | --- | --- | --- |
-| Linguagem | Python | 3.12.x |
+| Linguagem (backend) | Python | 3.12 |
 | Backend | Django | 5.2 LTS |
-| Frontend | HTML5, CSS3, JavaScript e Bootstrap | Bootstrap 5.3.x |
-| Templates | Django Templates | 5.2.x |
-| API REST | Django REST Framework | 3.16.x |
-| Banco de dados | SQLite | 3.x |
-| Persistência | Django ORM | Incluído no Django |
-| Testes | Django TestCase, TransactionTestCase e Client | Django 5.2.x |
-| Integração HTTP | Requests | 2.x |
-| Configuração | python-dotenv | 1.x |
-| Hospedagem | PythonAnywhere | Serviço gerenciado |
-| Versionamento | Git e GitHub | — |
+| API REST | Django REST Framework | 3.18 |
+| Autenticação | djangorestframework-simplejwt (com blacklist) | 5.5 |
+| Documentação da API | drf-spectacular (OpenAPI 3, Swagger UI e ReDoc) | 0.30 |
+| Filtros e CORS | django-filter e django-cors-headers | — |
+| Frontend | React + Vite (SPA), React Router, axios | React 19, Vite 8 |
+| Estilos | Bootstrap | 5.3 |
+| Banco de dados | SQLite (desenvolvimento) e PostgreSQL (produção, Neon) | PostgreSQL 18 |
+| Integração externa | Focus NFe (NFC-e), via `requests` | — |
+| Servidor | Gunicorn + WhiteNoise | — |
+| Infraestrutura | Docker, Render (plano gratuito) e Neon (plano gratuito) | — |
+| CI | GitHub Actions | — |
+| Testes | Django TestCase, APITestCase e TransactionTestCase | — |
+| Segurança | Bandit, pip-audit e `check --deploy` (CI) | — |
+| Lint do frontend | oxlint | — |
 | Modelagem | diagrams.net / draw.io e MySQL Workbench | — |
-| Segurança | Bandit, pip-audit e OWASP ZAP | Fase 2 |
-
-O SQLite será acessado por meio do ORM do Django. A primeira versão foi planejada para o escopo de um estabelecimento e um caixa aberto por vez.
 
 ---
 
 ## 5. Arquitetura
 
-O CentralBeer foi planejado como uma aplicação web monolítica modular desenvolvida com Django.
+O CentralBeer é um **monólito modular**: um único backend Django, organizado em apps por domínio, consumido por uma SPA em React.
 
-Embora seja implantada como uma única aplicação, sua estrutura será separada por responsabilidades de negócio, facilitando manutenção, testes e evolução do sistema.
+```text
+[Navegador]  React (SPA)  ──HTTPS + JWT──▶  Django REST Framework  ──▶  PostgreSQL (Neon)
+ Render Static Site                          Render Web Service (Docker)        │
+                                                    │                           │
+                                                    └──HTTPS──▶ Focus NFe (NFC-e)
+```
 
-Os principais módulos previstos são:
+### Módulos do backend (`apps/`)
 
-- usuários;
-- produtos;
-- estoque;
-- vendas;
-- caixa;
-- relatórios;
-- integrações.
+| App | Responsabilidade |
+| --- | --- |
+| `core` | Paginação, erros padronizados, permissões, health check e comandos `seed_demo` e `garantir_admin` |
+| `usuarios` | Usuário customizado, autenticação JWT e gestão de usuários |
+| `produtos` | Categorias e produtos |
+| `estoque` | Movimentações (entrada, ajuste, venda, estorno) — único ponto que altera o saldo |
+| `caixa` | Abertura, retiradas, reforços, resumo e fechamento com conferência |
+| `vendas` | Finalização transacional, desconto autorizado e cancelamento com estorno |
+| `relatorios` | Consultas agregadas e exportação CSV |
+| `integracoes` | Cliente da Focus NFe e ciclo de vida da NFC-e |
 
-A interface será renderizada utilizando Django Templates, HTML, CSS, Bootstrap e JavaScript.
+Em cada app, as **regras de negócio ficam em `services.py`**. Views e serializers apenas validam a entrada, chamam o serviço e serializam a saída. As consultas ficam em `selectors.py`.
 
-As Views e os endpoints da API utilizarão serviços responsáveis pelas regras de negócio. Esses serviços acessarão os Models e o banco de dados através do Django ORM.
+### Decisões principais
 
-A integração com o Open Food Facts será isolada em um serviço específico e utilizada apenas para auxiliar o cadastro de produtos.
+- monólito modular com SPA React consumindo a API REST;
+- API REST completa (leitura e escrita) autenticada com JWT;
+- dinheiro sempre em centavos inteiros (nunca `float`) e estoque sempre em unidades inteiras;
+- finalização de venda numa única transação, com produtos e caixa bloqueados (`select_for_update`, ordenados por id para evitar deadlock);
+- idempotência da venda por `operacao_uid` gerado no frontend a cada tentativa;
+- histórico preservado: preço e fator de conversão copiados para o item da venda, produtos com histórico são inativados e vendas nunca são apagadas;
+- um único caixa aberto, garantido por índice único parcial no banco;
+- integração fiscal fora da transação da venda: a falha da Focus NFe nunca desfaz uma venda.
 
-### Decisões arquiteturais principais
+As decisões estão registradas como ADRs em [`docs/modelagem/arquitetura/decisoes/`](docs/modelagem/arquitetura/decisoes/README.md).
 
-- aplicação monolítica modular;
-- Django como framework principal;
-- SQLite na primeira versão;
-- Django ORM para persistência;
-- autenticação por sessão na interface web;
-- autenticação por token para consumidores externos da API;
-- API REST inicialmente somente para consulta;
-- separação das funcionalidades por domínio;
-- validação de regras críticas no servidor;
-- operações de venda executadas de forma transacional;
-- um único caixa aberto simultaneamente;
-- preservação do histórico de vendas, movimentações e fechamentos;
-- integração externa independente do funcionamento do ponto de venda.
+---
 
-### Endpoints previstos
+## 6. API REST, autenticação JWT e Swagger
+
+- Base: `/api/v1/`, JSON, datas em ISO 8601 com fuso, valores monetários em centavos inteiros (campos `_centavos`).
+- Listas paginadas com 20 itens: `{"count", "page", "page_size", "next", "previous", "results"}`.
+- Erros padronizados: `{"detail": "mensagem", "codigo": "estoque_insuficiente", "erros": {...}}`.
+- Limites de requisição: 1000/hora por usuário, 30/minuto anônimo e 10/minuto no login e nas autorizações de administrador.
+
+### Autenticação JWT
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
-| `GET` | `/api/v1/produtos/` | Listar produtos com busca e filtros |
-| `GET` | `/api/v1/produtos/{id}/` | Consultar um produto específico |
-| `GET` | `/api/v1/estoque/` | Consultar saldos de estoque |
-| `GET` | `/api/v1/movimentacoes/` | Consultar movimentações de estoque |
-| `GET` | `/api/v1/vendas/` | Consultar vendas |
-| `GET` | `/api/v1/vendas/{id}/` | Consultar itens e pagamentos de uma venda |
-| `GET` | `/api/v1/caixas/{id}/resumo/` | Consultar resumo financeiro de um caixa |
+| `POST` | `/api/v1/auth/login/` | `{username, password}` → `{access, refresh, usuario}` |
+| `POST` | `/api/v1/auth/refresh/` | `{refresh}` → `{access, refresh}` (o refresh antigo é revogado) |
+| `POST` | `/api/v1/auth/logout/` | `{refresh}` → revoga o refresh token (205) |
+| `POST` | `/api/v1/auth/verify/` | valida um token |
+| `GET` | `/api/v1/auth/me/` | dados do usuário logado |
 
-### Características da API
+O token de acesso vale 30 minutos e o de renovação, 1 dia (com rotação e blacklist). Envie o token no cabeçalho `Authorization: Bearer <access>`:
 
-- versionamento pelo caminho `/api/v1/`;
-- respostas em JSON;
-- autenticação obrigatória;
-- paginação das coleções;
-- filtros conforme o recurso;
-- datas e horários em formato ISO 8601;
-- valores monetários representados de forma inteira conforme o modelo de dados;
-- códigos HTTP adequados para sucesso e erro.
+```bash
+curl -X POST https://centralbeer-api.onrender.com/api/v1/auth/login/ \
+     -H "Content-Type: application/json" \
+     -d '{"username": "seu-usuario", "password": "sua-senha"}'
 
-A documentação detalhada está disponível em:
-
-- [Contrato Inicial da API](docs/api/README.md)
-
-### Integração com Open Food Facts
-
-A integração externa será utilizada para auxiliar o cadastro de produtos a partir do código de barras.
-
-**Endpoint externo previsto:**
-
-```text
-GET https://world.openfoodfacts.org/api/v3/product/{codigo}
+curl https://centralbeer-api.onrender.com/api/v1/produtos/?busca=pilsen \
+     -H "Authorization: Bearer <access>"
 ```
 
-A integração poderá sugerir informações como:
+### Swagger
 
-- nome;
-- marca;
-- apresentação do produto.
+A documentação interativa está em **`/api/docs/`** (Swagger UI) e **`/api/redoc/`** (ReDoc); o schema OpenAPI 3 está em `/api/schema/`. Para testar rotas protegidas no Swagger: faça `POST /api/v1/auth/login/`, copie o `access` e clique em **Authorize**.
 
-Preço, estoque, quantidade por caixa e demais informações operacionais continuarão sendo definidos dentro do CentralBeer.
-
-A aplicação também deverá prever:
-
-- timeout;
-- erro de conexão;
-- resposta inválida;
-- indisponibilidade do serviço;
-- limite de requisições;
-- continuidade do cadastro manual em caso de falha.
-
-A documentação da integração está disponível em:
-
-- [Plano de Integração Externa](docs/integracao/README.md)
+A lista completa de endpoints, perfis e exemplos está em [docs/api/README.md](docs/api/README.md).
 
 ---
 
-## 6. Documentação da Fase 1
+## 7. Integração externa: Focus NFe (NFC-e)
 
-Toda a documentação da Fase 1 está organizada na pasta [`docs/`](docs/README.md).
+A integração externa é a emissão da **NFC-e (modelo 65)** pela API da [Focus NFe](https://focusnfe.com.br/doc/), seguindo o fluxo de PDVs de mercado:
 
-### Principais entregáveis
+1. ao **finalizar a venda**, a nota é preparada na mesma transação (situação *pendente*);
+2. logo após a gravação, ela é **enviada automaticamente à SEFAZ** — o atendente não precisa fazer nada;
+3. a tela **Notas fiscais** mostra as notas por situação (pendentes, autorizadas, canceladas, rejeitadas, descartadas), com busca, período, reenvio individual e envio em lote;
+4. uma nota autorizada só pode ser cancelada **em até 30 minutos**, junto com a venda. Depois disso, nem a nota nem a venda podem ser canceladas.
+
+Falhas da Focus (indisponibilidade, timeout, credencial inválida) **nunca desfazem a venda**: a nota fica pendente, com o motivo, para reenvio. Produto sem NCM também não bloqueia a venda.
+
+O ambiente publicado usa o **modo simulado** (`FOCUS_NFE_MODO=simulado`): o fluxo completo funciona, com chave de acesso de 44 dígitos válida, mas sem valor fiscal, porque a emissão real exige empresa com certificado digital A1, inscrição estadual e CSC. Os modos `homologacao` e `producao` estão prontos e só precisam de `FOCUS_NFE_TOKEN` e `FOCUS_NFE_CNPJ_EMITENTE`.
+
+Detalhes em [docs/integracao/README.md](docs/integracao/README.md).
+
+---
+
+## 8. Documentação
+
+Toda a documentação está na pasta [`docs/`](docs/README.md).
+
+**Fase 2 (implementação):**
+
+- [API REST — endpoints, perfis, JWT e exemplos](docs/api/README.md)
+- [Integração externa — Focus NFe (NFC-e)](docs/integracao/README.md)
+- [Decisões de arquitetura (ADRs)](docs/modelagem/arquitetura/decisoes/README.md)
+- [Matriz de Rastreabilidade](docs/rastreabilidade/matriz-de-rastreabilidade.md)
+- Swagger da aplicação publicada: https://centralbeer-api.onrender.com/api/docs/
+
+**Fase 1 (planejamento):**
 
 - [Documento de Visão](docs/visao/README.md)
-- [Modelagem](docs/modelagem/README.md)
-- [Casos de Uso](docs/modelagem/casos-de-uso/README.md)
-- [Arquitetura](docs/modelagem/arquitetura/README.md)
-- [Contrato Inicial da API](docs/api/README.md)
-- [Plano de Integração Externa](docs/integracao/README.md)
+- [Modelagem](docs/modelagem/README.md) — arquitetura, banco de dados, casos de uso e classes
+- [Contrato Inicial da API](docs/api/README.md#contrato-da-fase-1)
 - [Protótipos e Identidade Visual](docs/prototipos/README.md)
 - [Planejamento](docs/planejamento/README.md)
-- [Matriz de Rastreabilidade](docs/rastreabilidade/matriz-de-rastreabilidade.md)
 
-### Modelagem
-
-A pasta de modelagem contém os diagramas exportados e seus respectivos arquivos editáveis.
-
-#### Arquitetura
-
-- Documento de Arquitetura;
-- Diagrama UML de Componentes em PDF;
-- arquivo editável `.drawio`.
-
-#### Banco de dados
-
-- Documento de Modelo de Dados;
-- Diagrama Entidade-Relacionamento;
-- arquivo editável do DER;
-- Modelo Lógico;
-- arquivo editável `.mwb`.
-
-#### Casos de uso
-
-- especificação textual dos casos de uso;
-- Diagrama UML de Casos de Uso;
-- arquivo editável `.drawio`.
-
-#### Classes
-
-- documento do Diagrama de Classes;
-- Diagrama UML de Classes;
-- arquivo editável `.drawio`.
-
-### Rastreabilidade
-
-A matriz de rastreabilidade relaciona:
-
-```text
-Funcionalidades
-      ↓
-Casos de Uso
-      ↓
-Modelo de Dados
-      ↓
-Arquitetura
-      ↓
-Endpoints previstos
-```
-
-Arquivo:
-
-- [Matriz de Rastreabilidade](docs/rastreabilidade/matriz-de-rastreabilidade.md)
+Os PDFs da Fase 1 foram mantidos como registro do planejamento. Onde a implementação mudou alguma decisão (autenticação, banco, integração externa, pagamentos, hospedagem), a mudança está registrada nos ADRs e nos READMEs de cada pasta.
 
 ---
 
-## 7. Organização dos diretórios
-
-### Estrutura atual da Fase 1
+## 9. Organização dos diretórios
 
 ```text
 .
-├── README.md
-├── docs/
-│   ├── README.md
-│   │
-│   ├── api/
-│   │   ├── README.md
-│   │   └── Contrato Inicial API - CentralBeer.pdf
-│   │
-│   ├── integracao/
-│   │   ├── README.md
-│   │   └── Plano de Integracao Externa - CentralBeer.pdf
-│   │
-│   ├── modelagem/
-│   │   ├── README.md
-│   │   │
-│   │   ├── arquitetura/
-│   │   │   ├── README.md
-│   │   │   ├── Documento de Arquitetura - CentralBeer.pdf
-│   │   │   ├── diagrama UML de Componentes.drawio
-│   │   │   └── diagrama UML de Componentes.pdf
-│   │   │
-│   │   ├── banco-de-dados/
-│   │   │   ├── Modelo de Dados - CentralBeer.pdf
-│   │   │   ├── Diagrama DER.drawio
-│   │   │   ├── Diagrama DER.drawio.pdf
-│   │   │   ├── MODELO LOGICO.pdf
-│   │   │   └── modelo_logico.mwb
-│   │   │
-│   │   ├── casos-de-uso/
-│   │   │   ├── README.md
-│   │   │   ├── Casos de Uso - CentralBeer.pdf
-│   │   │   ├── Diagrama UML - Casos de Uso.drawio
-│   │   │   └── Diagrama UML - Casos de Uso.pdf
-│   │   │
-│   │   └── classes/
-│   │       ├── README.md
-│   │       ├── Diagrama de Classes - CentralBeer.pdf
-│   │       ├── Diagrama de Classes.drawio
-│   │       └── Diagrama de Classes.pdf
-│   │
-│   ├── planejamento/
-│   │   ├── README.md
-│   │   └── Planejamento - CentralBeer.pdf
-│   │
-│   ├── prototipos/
-│   │   ├── README.md
-│   │   └── Prototipos e Identidade - CentralBeer.pdf
-│   │
-│   ├── rastreabilidade/
-│   │   ├── README.md
-│   │   └── matriz-de-rastreabilidade.md
-│   │
-│   └── visao/
-│       ├── README.md
-│       └── Documento de Visao - CentralBeer.pdf
-│
-└── images/
-    ├── logo.png
-    └── semaforo.png
-```
-
-Os diagramas possuem versões para consulta e, quando aplicável, seus respectivos arquivos-fonte editáveis.
-
-### Estrutura prevista para a Fase 2
-
-Durante a implementação, o projeto Django deverá acrescentar estruturas como:
-
-```text
-.
-├── manage.py
+├── apps/
+│   ├── core/            # paginação, erros, permissões, health check, comandos
+│   ├── usuarios/        # usuário customizado, JWT e gestão de usuários
+│   ├── produtos/        # categorias e produtos
+│   ├── estoque/         # movimentações de estoque
+│   ├── caixa/           # caixa, retiradas/reforços e conferência
+│   ├── vendas/          # venda, itens, pagamentos, desconto e cancelamento
+│   ├── relatorios/      # relatórios e CSV
+│   └── integracoes/     # Focus NFe e NFC-e
+├── config/              # settings, urls e wsgi
+├── frontend/            # SPA React (Vite)
+│   └── src/
+│       ├── api/         # cliente axios com renovação de token
+│       ├── components/  # layout, rotas protegidas, paginação, estados
+│       ├── contexts/    # sessão (AuthContext)
+│       ├── hooks/
+│       ├── pages/       # uma página por módulo
+│       └── utils/       # formatação, cálculos do PDV, downloads
+├── docs/                # documentação (Fase 1 e Fase 2)
+├── images/
+├── .github/workflows/   # CI
+├── Dockerfile
+├── entrypoint.sh
+├── docker-compose.yml
+├── render.yaml          # Blueprint do Render
 ├── requirements.txt
 ├── .env.example
-├── config/
-├── apps/
-│   ├── usuarios/
-│   ├── produtos/
-│   ├── estoque/
-│   ├── vendas/
-│   ├── caixa/
-│   ├── relatorios/
-│   └── integracoes/
-├── templates/
-├── static/
-├── tests/
-└── .github/
-    └── workflows/
+└── manage.py
 ```
 
-Essa estrutura poderá sofrer ajustes durante a implementação, desde que as alterações sejam registradas e permaneçam coerentes com a documentação do projeto.
+Cada app de domínio segue o mesmo padrão: `models.py`, `services.py` (regras de negócio), `selectors.py` (consultas), `serializers.py`, `views.py`, `urls.py`, `filters.py`, `admin.py` e `tests/`.
 
 ---
 
-## 8. Participantes
-
-Todos os integrantes atuarão como desenvolvedores e possuirão contribuições identificáveis no histórico do repositório.
+## 10. Participantes
 
 | Nome | Matrícula | Responsabilidade principal |
 | --- | --- | --- |
@@ -470,154 +365,172 @@ Todos os integrantes atuarão como desenvolvedores e possuirão contribuições 
 | Gustavo Augusto | 22507421 | Caixa, workflows e publicação |
 | Marcelo Eduardo Silva e Santos Lopes | 22605017 | Relatórios, banco de dados e desenvolvimento back-end |
 
-Modelagem, revisão, segurança, testes e apresentação serão atividades compartilhadas entre os integrantes.
+Modelagem, revisão, segurança, testes e apresentação são atividades compartilhadas entre os integrantes.
 
 **Professor responsável:** Felippe Pires Ferreira.
 
 ---
 
-## 9. Como executar
+## 11. Como executar
 
-### Situação atual
+### Pré-requisitos
 
-O repositório encontra-se na Fase 1, destinada à documentação e à arquitetura da solução. Portanto, ainda não existe uma aplicação Django executável nesta etapa.
+- Python 3.12 (o 3.13 também funciona);
+- Node.js 22 (ou 20.19+);
+- Git. Docker é opcional.
 
-O repositório pode ser obtido utilizando:
+### Backend
 
 ```bash
 git clone https://github.com/Bruno-Kowalski/Central-Beer.git
 cd Central-Beer
-```
-
-### Execução prevista para a Fase 2
-
-Após a implementação, o processo previsto será:
-
-```bash
 python -m venv .venv
 ```
 
-No Windows PowerShell:
+Ative o ambiente virtual:
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1        # Windows PowerShell
 ```
-
-No Linux ou macOS:
 
 ```bash
-source .venv/bin/activate
+source .venv/bin/activate           # Linux ou macOS
 ```
 
-Instalação das dependências:
+Instale, configure e prepare o banco (SQLite local):
 
 ```bash
 python -m pip install -r requirements.txt
-```
-
-Preparação do banco:
-
-```bash
+cp .env.example .env                # Windows: copy .env.example .env
 python manage.py migrate
-```
-
-Verificação do projeto:
-
-```bash
-python manage.py check
-```
-
-Execução local:
-
-```bash
+python manage.py seed_demo --senha "Escolha-Uma-Senha" --com-vendas
 python manage.py runserver
 ```
 
-O procedimento definitivo será atualizado durante a implementação da Fase 2.
+O `seed_demo` cria os usuários `admin.demo` (Administrador) e `atendente.demo` (Atendente) com a senha informada, 6 categorias, 12 produtos e, com `--com-vendas`, um caixa aberto com vendas de exemplo. Ele pode ser executado de novo sem duplicar dados.
+
+- API: http://localhost:8000/api/v1/
+- Swagger: http://localhost:8000/api/docs/
+- Django Admin: http://localhost:8000/admin/ (somente administradores)
+
+### Frontend
+
+Em outro terminal:
+
+```bash
+cd frontend
+cp .env.example .env                # Windows: copy .env.example .env
+npm install
+npm run dev
+```
+
+Acesse http://localhost:5173 e entre com `admin.demo` ou `atendente.demo`.
+
+> Use `localhost` e não `127.0.0.1` no navegador: o CORS do backend libera exatamente `http://localhost:5173`.
+
+### Com Docker (backend + PostgreSQL)
+
+Para rodar o backend como em produção, com a mesma imagem do Render e PostgreSQL:
+
+```bash
+docker compose up --build           # http://localhost:8000/api/docs/
+docker compose down -v              # para e apaga o banco local
+```
+
+Se a porta 8000 estiver ocupada: `BACKEND_PORT=18000 docker compose up --build`.
 
 ---
 
-## 10. Configuração
+## 12. Configuração
 
-As configurações sensíveis serão fornecidas por variáveis de ambiente e não serão versionadas no GitHub.
-
-Variáveis previstas:
+As configurações vêm de variáveis de ambiente: arquivo `.env` no desenvolvimento (modelo em [`.env.example`](.env.example)) e painel do Render em produção. **Nenhum segredo é versionado.**
 
 | Variável | Descrição |
 | --- | --- |
-| `DJANGO_SECRET_KEY` | Chave secreta do ambiente |
-| `DJANGO_DEBUG` | Controle do modo de depuração |
-| `DJANGO_ALLOWED_HOSTS` | Hosts autorizados |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | Origens HTTPS confiáveis |
-| `SQLITE_PATH` | Caminho do banco SQLite |
-| `DJANGO_SECURE_SSL_REDIRECT` | Redirecionamento HTTPS em produção |
-| `DJANGO_SESSION_COOKIE_SECURE` | Proteção do cookie de sessão |
-| `DJANGO_CSRF_COOKIE_SECURE` | Proteção do cookie CSRF |
-| `OFF_USER_AGENT` | Identificação utilizada nas consultas ao Open Food Facts |
-| `OFF_CONNECT_TIMEOUT` | Tempo máximo para conexão com o serviço externo |
-| `OFF_READ_TIMEOUT` | Tempo máximo para leitura da resposta externa |
-
-Exemplo previsto para identificação no Open Food Facts:
-
-```text
-CentralBeer/0.0.1 (https://github.com/Bruno-Kowalski/Central-Beer)
-```
-
-Credenciais, senhas, tokens, arquivos `.env`, banco local e backups não deverão ser enviados ao repositório.
+| `DJANGO_SECRET_KEY` | Chave secreta. Obrigatória com `DJANGO_DEBUG=False` (mínimo de 32 bytes). |
+| `DJANGO_DEBUG` | Modo de depuração (`True` só no desenvolvimento). |
+| `DJANGO_ALLOWED_HOSTS` | Hosts autorizados. No Render, o host público entra automaticamente. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Origens confiáveis para formulários (Django Admin). |
+| `DJANGO_CORS_ALLOWED_ORIGINS` | Origem do frontend (ex.: `http://localhost:5173`). |
+| `DATABASE_URL` | Banco: `sqlite:///db.sqlite3` local; connection string do Neon em produção. |
+| `JWT_SIGNING_KEY` | Chave de assinatura dos tokens (vazia = usa a `DJANGO_SECRET_KEY`). |
+| `JWT_ACCESS_MINUTES` / `JWT_REFRESH_DAYS` | Validade dos tokens (padrão 30 min e 1 dia). |
+| `DJANGO_SECURE_SSL_REDIRECT`, `DJANGO_SESSION_COOKIE_SECURE`, `DJANGO_CSRF_COOKIE_SECURE`, `DJANGO_SECURE_HSTS_SECONDS` | Segurança de produção (HTTPS e HSTS). |
+| `DJANGO_ADMIN_USERNAME`, `DJANGO_ADMIN_NOME`, `DJANGO_ADMIN_PASSWORD` | Administrador inicial criado no deploy pelo comando `garantir_admin`. |
+| `DJANGO_SEED_DEMO` + `DEMO_SENHA` | Dados de demonstração no início do container (opcional). |
+| `FOCUS_NFE_MODO` | `simulado` (padrão), `homologacao` ou `producao`. |
+| `FOCUS_NFE_TOKEN`, `FOCUS_NFE_CNPJ_EMITENTE` | Credenciais da Focus NFe (só para homologação/produção). |
+| `VITE_API_URL` | (frontend) Endereço da API, embutido no build. |
 
 ---
 
-## 11. Testes
-
-Os testes serão implementados durante a Fase 2 utilizando as ferramentas do Django.
-
-Comando previsto:
+## 13. Testes e qualidade
 
 ```bash
-python manage.py test
+python manage.py test                                         # 330 testes
+python manage.py check --deploy
+python manage.py makemigrations --check --dry-run
+python manage.py spectacular --validate --fail-on-warn --file schema.yml
+cd frontend && npm run lint && npm run build
 ```
 
-### Tipos de testes planejados
+A suíte cobre, entre outros cenários:
 
-| Tipo | Ferramenta | Objetivo |
-| --- | --- | --- |
-| Unitários | Django TestCase | Validar regras e cálculos |
-| Integração | Django TestCase e Client | Validar fluxos entre módulos |
-| Transacionais | Django TransactionTestCase | Validar atomicidade e reversões |
-| API | Django REST Framework / Client | Validar autenticação, endpoints e respostas |
-| Manuais | Roteiro de testes | Validar interface e experiência de uso |
+- **JWT:** login, senha errada, usuário inativo, refresh com rotação, logout com blacklist, rota sem token (401) e atendente em rota de administrador (403);
+- **produtos e estoque:** unicidade de códigos, filtros, exclusão bloqueada com histórico, conversão de caixas e saldo nunca negativo;
+- **caixa:** não abre dois, retirada sem motivo, retirada maior que o dinheiro em caixa e diferenças de fechamento;
+- **vendas:** baixa de estoque, snapshot de preço, soma de pagamentos diferente do total, troco, estoque insuficiente sem gravação parcial, `operacao_uid` repetido sem duplicar a venda, desconto autorizado e cancelamento com estorno;
+- **NFC-e:** envio automático, reenvio, consulta de tentativa incerta, falhas da Focus e prazo de cancelamento;
+- **concorrência real** (somente PostgreSQL): disputa pela última unidade, *lost update*, `operacao_uid` simultâneo, dois caixas abertos ao mesmo tempo e dois administradores rebaixando um ao outro;
+- **schema OpenAPI** gerado sem avisos.
 
-Entre os principais cenários previstos estão:
+No SQLite, os 5 testes de concorrência são pulados; no CI, a suíte inteira roda em PostgreSQL 18.
 
-- entrada de mercadorias;
-- venda por unidade;
-- venda por caixa;
-- estoque suficiente e insuficiente;
-- pagamento em uma forma;
-- pagamento dividido;
-- cálculo de troco;
-- prevenção de duplicidade de venda;
-- cancelamento de venda;
-- restauração do estoque;
-- abertura e fechamento de caixa;
-- retirada e reforço;
-- diferenças de fechamento;
-- indisponibilidade do Open Food Facts;
-- acesso não autorizado.
+### Integração contínua
+
+A cada push e pull request, o GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) executa:
+
+| Job | Verificações |
+| --- | --- |
+| Backend | Testes em PostgreSQL 18 com `DEBUG=False`, `check --deploy`, migrations em dia e schema OpenAPI |
+| Segurança | Bandit (análise estática) e pip-audit (vulnerabilidades em dependências) |
+| Docker | Build da imagem de produção |
+| Frontend | Lint (oxlint) e build |
+
+O Render só publica uma nova versão depois que o CI passa.
 
 ### Segurança
 
-Na Fase 2 estão previstas:
-
-- **SAST:** Bandit;
-- **análise de dependências:** pip-audit;
-- **DAST:** OWASP ZAP.
-
-Os resultados deverão ser documentados juntamente com achados, severidade, correções e nova verificação.
+- **SAST (Bandit):** sem achados. Quatro falsos positivos (mensagem de erro, exemplos do Swagger e a chave usada só em desenvolvimento) estão marcados com `# nosec` e justificados no código.
+- **Dependências (pip-audit):** a auditoria apontou 5 vulnerabilidades no Django REST Framework 3.16.1, entre elas duas que permitiam consumo de memória ilimitado por requisições não autenticadas. A dependência foi atualizada para a 3.18.3 e a nova auditoria não encontrou vulnerabilidades.
+- **Configuração de produção:** `check --deploy` sem avisos, HTTPS obrigatório com HSTS, cookies seguros, CORS restrito, CSP no frontend e limite de tentativas no login.
+- **DAST (OWASP ZAP):** ainda não executado — ver [próximos passos](#18-limitações-e-próximos-passos).
 
 ---
 
-## 12. Uso de inteligência artificial
+## 14. Publicação (deploy)
+
+A aplicação está publicada no **plano gratuito do Render**, com o banco no **plano gratuito do Neon**:
+
+| Serviço | Onde | Configuração |
+| --- | --- | --- |
+| Frontend | Render Static Site | `npm ci && npm run build`, rewrite `/*` → `/index.html` e cabeçalhos de segurança |
+| Backend | Render Web Service (Docker) | Imagem do `Dockerfile`, Gunicorn com 2 workers, health check em `/health/` |
+| Banco | Neon (AWS us-east-1) | PostgreSQL 18, conexão direta com SSL |
+
+Tudo é descrito no [`render.yaml`](render.yaml) (Blueprint). Como o plano gratuito não tem shell nem comando de pré-deploy, o [`entrypoint.sh`](entrypoint.sh) roda a cada início do container, com passos idempotentes:
+
+1. `migrate` (com novas tentativas enquanto o banco acorda);
+2. `flushexpiredtokens` (limpa tokens vencidos);
+3. `garantir_admin` (cria o administrador inicial só se ele não existir);
+4. `seed_demo` (opcional);
+5. Gunicorn.
+
+Os segredos (`DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`, `DATABASE_URL`, senha do administrador) ficam apenas no painel do Render.
+
+---
+
+## 15. Uso de inteligência artificial
 
 A atividade possui orientações específicas sobre o uso de inteligência artificial, representadas também pelo material disponibilizado no template:
 
@@ -640,24 +553,22 @@ As decisões relacionadas ao domínio do CentralBeer, incluindo estoque, vendas,
 
 ---
 
-## 13. Contribuição e fluxo de trabalho
+## 16. Contribuição e fluxo de trabalho
 
-O histórico do projeto deverá permitir identificar as contribuições realizadas por cada integrante.
+### Branches
 
-### Branches previstas
-
-- `main` — versão destinada à avaliação;
+- `main` — versão publicada e destinada à avaliação;
 - `feat/nome` — novas funcionalidades;
 - `fix/nome` — correções;
 - `docs/nome` — documentação;
 - `test/nome` — testes;
-- `ci/nome` — automação.
+- `ci/nome` — automação e infraestrutura.
+
+Toda mudança entra na `main` por pull request, com o CI aprovado, usando *squash merge* (um commit por entrega).
 
 ### Padrão de commits
 
-O projeto utiliza mensagens de commit curtas e descritivas.
-
-Exemplos:
+Mensagens curtas, em português, no formato `tipo: descrição`:
 
 ```text
 feat: adiciona cadastro de produtos
@@ -667,90 +578,48 @@ test: adiciona testes de cancelamento
 ci: configura testes do Django
 ```
 
-Durante a Fase 1, os commits de documentação também permitem identificar a participação dos integrantes na construção dos artefatos.
-
 ---
 
-## 14. Histórico de versões
+## 17. Histórico de versões
 
 | Versão | Data | Descrição |
 | --- | --- | --- |
-| `0.0.1` | 03/10/2026 | Início da organização e documentação do CentralBeer |
-
-As versões desta etapa representam marcos documentais. Ainda não existe uma versão executável da aplicação.
-
-Ao concluir a revisão da Fase 1, o commit utilizado para a entrega poderá ser identificado por uma tag específica.
+| `0.0.1` | 03/10/2026 | Fase 1: organização e documentação do CentralBeer |
+| `0.1.0` | 29/11/2026 | Backend: base, JWT e Swagger, produtos, estoque, caixa, vendas, relatórios e usuários (PRs #2 a #8) |
+| `0.2.0` | 29/11/2026 | Frontend React: login, painel, PDV, caixa e telas de gestão (PRs #9 a #11) |
+| `0.3.0` | 30/11/2026 | NFC-e via Focus NFe, tela de notas fiscais, desconto autorizado e atalhos do PDV (PR #12) |
+| `1.0.0` | 30/11/2026 | Docker, CI e publicação no Render + Neon (PRs #13 a #15) |
 
 ---
 
-## 15. Limitações e próximos passos
+## 18. Limitações e próximos passos
 
-### Situação atual
+### Limitações da versão atual
 
-- a aplicação ainda não foi implementada;
-- a aplicação ainda não possui URL pública;
-- os testes automatizados ainda não foram implementados;
-- as análises SAST e DAST serão realizadas na Fase 2;
-- os artefatos da Fase 1 representam o comportamento e a arquitetura planejados para a implementação.
-
-### Limitações da primeira versão
-
-- um estabelecimento;
-- um caixa aberto por vez;
-- sem emissão fiscal;
-- sem integração com SEFAZ;
-- sem processamento direto de PIX ou cartão;
-- sem múltiplas filiais;
-- sem vendas fiadas;
-- sem controle de entregas;
-- sem controle de vasilhames retornáveis;
-- sem cancelamento parcial de vendas;
-- sem alteração retroativa de caixas já fechados.
+- um estabelecimento e um caixa aberto por vez;
+- NFC-e em modo simulado, sem valor fiscal (a emissão real depende de empresa com certificado A1, inscrição estadual e CSC);
+- sem processamento direto de PIX ou cartão: o sistema registra os recebimentos feitos externamente;
+- sem múltiplas filiais, vendas fiadas, entregas ou controle de vasilhames retornáveis;
+- sem cancelamento parcial de vendas e sem alteração retroativa de caixas fechados;
+- o plano gratuito do Render hiberna após cerca de 15 minutos sem uso (primeiro acesso mais lento);
+- o refresh token fica no `localStorage` do navegador — ver [ADR-004](docs/modelagem/arquitetura/decisoes/ADR-004-autenticacao-jwt.md).
 
 ### Próximos passos
 
-Na Fase 2 deverão ser realizados:
-
-- criação do projeto Django;
-- implementação dos Models;
-- criação das migrations;
-- implementação das regras de negócio;
-- desenvolvimento das interfaces;
-- implementação da API REST;
-- integração com Open Food Facts;
-- criação dos relatórios;
-- implementação dos testes;
-- publicação da aplicação;
-- execução das análises SAST e DAST;
-- atualização da documentação conforme a implementação final.
+- executar a análise dinâmica (DAST) com OWASP ZAP contra o ambiente publicado e registrar achados e correções;
+- homologar a NFC-e com uma empresa real (`FOCUS_NFE_MODO=homologacao`);
+- mover o refresh token para um cookie `HttpOnly` quando front e API estiverem no mesmo domínio;
+- adicionar testes automatizados de interface no frontend.
 
 ---
 
-## 16. Licença, referências e contato
+## 19. Licença, referências e contato
 
 ### Licença
 
-A licença do código desenvolvido pela equipe será definida e adicionada ao repositório durante a implementação.
+A licença do código desenvolvido pela equipe ainda será definida e adicionada ao repositório.
 
 Materiais de terceiros permanecem sujeitos às suas respectivas licenças e condições de uso.
-
-### Documentação complementar
-
-A documentação completa da Fase 1 pode ser acessada pelo índice:
-
-- [Documentação do CentralBeer](docs/README.md)
-
-Principais documentos:
-
-- [Documento de Visão](docs/visao/README.md)
-- [Modelagem](docs/modelagem/README.md)
-- [Casos de Uso](docs/modelagem/casos-de-uso/README.md)
-- [Arquitetura](docs/modelagem/arquitetura/README.md)
-- [Contrato Inicial da API](docs/api/README.md)
-- [Plano de Integração Externa](docs/integracao/README.md)
-- [Protótipos e Identidade Visual](docs/prototipos/README.md)
-- [Planejamento](docs/planejamento/README.md)
-- [Matriz de Rastreabilidade](docs/rastreabilidade/matriz-de-rastreabilidade.md)
 
 ### Referências
 
@@ -759,12 +628,15 @@ Principais documentos:
 - [Python](https://docs.python.org/3.12/)
 - [Django](https://docs.djangoproject.com/en/5.2/)
 - [Django REST Framework](https://www.django-rest-framework.org/)
-- [SQLite](https://www.sqlite.org/docs.html)
+- [Simple JWT](https://django-rest-framework-simplejwt.readthedocs.io/)
+- [drf-spectacular](https://drf-spectacular.readthedocs.io/)
+- [React](https://react.dev/) e [Vite](https://vite.dev/)
 - [Bootstrap](https://getbootstrap.com/docs/5.3/)
-- [Open Food Facts API](https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/)
-- [PythonAnywhere](https://help.pythonanywhere.com/)
+- [PostgreSQL](https://www.postgresql.org/docs/)
+- [Focus NFe — documentação da API](https://focusnfe.com.br/doc/)
+- [Render](https://render.com/docs) e [Neon](https://neon.com/docs)
 - [GitHub Actions](https://docs.github.com/en/actions)
-- [Bandit](https://bandit.readthedocs.io/)
+- [Bandit](https://bandit.readthedocs.io/) e [pip-audit](https://pypi.org/project/pip-audit/)
 - [OWASP ZAP](https://www.zaproxy.org/docs/)
 
 O repositório CentralBeer foi derivado do repositório-base disponibilizado pelo professor para a atividade, preservando a origem do material.

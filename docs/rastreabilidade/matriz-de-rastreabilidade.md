@@ -1,31 +1,32 @@
 # Matriz de Rastreabilidade — CentralBeer
 
-Esta matriz relaciona as funcionalidades previstas para o CentralBeer com os casos de uso, entidades do modelo de dados, componentes da arquitetura e endpoints previstos da API REST.
+Esta matriz relaciona as funcionalidades do CentralBeer com os casos de uso, as entidades do modelo de dados, os componentes da arquitetura (apps Django e telas React), os endpoints da API REST e os testes automatizados.
 
-O objetivo é manter correspondência entre os principais artefatos produzidos na Fase 1 e facilitar a verificação das decisões de projeto.
+Ela foi criada na Fase 1 e **atualizada na Fase 2** para refletir a implementação: a API passou a cobrir também as operações de escrita, a autenticação passou a ser JWT e o UC13 passou a tratar da emissão de NFC-e (Focus NFe) em vez da consulta ao Open Food Facts.
 
 ## Matriz
 
-| Funcionalidade | Caso de Uso | Entidades envolvidas | Componente da arquitetura | Endpoint previsto |
-|---|---|---|---|---|
-| Autenticação e controle de acesso | UC01 - Autenticar-se | USUARIO | `usuarios` | — |
-| Cadastro, consulta e manutenção de produtos | UC02 - Gerenciar produtos | PRODUTO, CATEGORIA | `produtos` | `GET /api/v1/produtos/` e `GET /api/v1/produtos/{id}/` |
-| Entrada de mercadorias | UC03 - Registrar entrada de mercadorias | PRODUTO, MOVIMENTACAO_ESTOQUE, USUARIO | `estoque`, `produtos` | `GET /api/v1/estoque/` e `GET /api/v1/movimentacoes/` |
-| Ajustes e correções de estoque | UC04 - Ajustar estoque | PRODUTO, MOVIMENTACAO_ESTOQUE, USUARIO | `estoque` | `GET /api/v1/estoque/` e `GET /api/v1/movimentacoes/` |
-| Abertura de caixa | UC05 - Abrir caixa | CAIXA, USUARIO | `caixa` | `GET /api/v1/caixas/{id}/resumo/` |
-| Registro e finalização de venda | UC06 - Registrar venda | VENDA, ITEM_VENDA, PAGAMENTO, PRODUTO, MOVIMENTACAO_ESTOQUE, CAIXA, USUARIO | `vendas`, `estoque`, `caixa`, `produtos` | `GET /api/v1/vendas/`, `GET /api/v1/vendas/{id}/` e `GET /api/v1/caixas/{id}/resumo/` |
-| Retirada ou reforço de caixa | UC07 - Registrar retirada ou reforço de caixa | CAIXA, MOVIMENTACAO_CAIXA, USUARIO | `caixa` | `GET /api/v1/caixas/{id}/resumo/` |
-| Fechamento e conferência do caixa | UC08 - Fechar caixa | CAIXA, CONFERENCIA_CAIXA, MOVIMENTACAO_CAIXA, VENDA, PAGAMENTO, USUARIO | `caixa`, `vendas`, `relatorios` | `GET /api/v1/caixas/{id}/resumo/` |
-| Cancelamento integral de venda | UC09 - Cancelar venda | VENDA, MOVIMENTACAO_ESTOQUE, PRODUTO, CAIXA, USUARIO | `vendas`, `estoque`, `caixa` | `GET /api/v1/vendas/{id}/` e `GET /api/v1/movimentacoes/` |
-| Consulta de relatórios | UC10 - Consultar relatórios | PRODUTO, MOVIMENTACAO_ESTOQUE, VENDA, ITEM_VENDA, PAGAMENTO, CAIXA, MOVIMENTACAO_CAIXA, CONFERENCIA_CAIXA | `relatorios` | `/api/v1/produtos/`, `/api/v1/estoque/`, `/api/v1/movimentacoes/`, `/api/v1/vendas/` e `/api/v1/caixas/{id}/resumo/` |
-| Gerenciamento de usuários e permissões | UC11 - Gerenciar usuários e permissões | USUARIO | `usuarios` | — |
-| Consulta por consumidores externos | UC12 - Consultar API REST | PRODUTO, MOVIMENTACAO_ESTOQUE, VENDA, ITEM_VENDA, PAGAMENTO, CAIXA | `API REST` | Todos os endpoints `GET` previstos em `/api/v1/` |
-| Consulta de produto por código de barras | UC13 - Consultar dados de produto no Open Food Facts | PRODUTO | `integracoes`, `produtos` | API externa `GET /api/v3/product/{codigo}` |
+Os endpoints são relativos a `/api/v1/`.
+
+| Funcionalidade | Caso de uso | Entidades | Componentes | Endpoints | Testes |
+|---|---|---|---|---|---|
+| Autenticação e controle de acesso | UC01 — Autenticar-se | USUARIO | `usuarios`, `core` · tela Login | `POST auth/login/`, `auth/refresh/`, `auth/logout/`, `auth/verify/` e `GET auth/me/` | `apps/usuarios/tests/test_auth.py` |
+| Cadastro, consulta e manutenção de produtos | UC02 — Gerenciar produtos | PRODUTO, CATEGORIA | `produtos` · tela Produtos | `categorias/`, `produtos/`, `produtos/{id}/` e `produtos/codigo-barras/{codigo}/` | `apps/produtos/tests/` |
+| Entrada de mercadorias | UC03 — Registrar entrada de mercadorias | PRODUTO, MOVIMENTACAO_ESTOQUE, USUARIO | `estoque`, `produtos` · tela Estoque | `POST estoque/entradas/` e `GET movimentacoes/` | `apps/estoque/tests/` |
+| Ajustes e correções de estoque | UC04 — Ajustar estoque | PRODUTO, MOVIMENTACAO_ESTOQUE, USUARIO | `estoque` · tela Estoque | `POST estoque/ajustes/`, `GET estoque/` e `GET movimentacoes/` | `apps/estoque/tests/` |
+| Abertura de caixa | UC05 — Abrir caixa | CAIXA, USUARIO | `caixa` · tela Caixa | `POST caixas/abrir/` e `GET caixas/atual/` | `apps/caixa/tests/` |
+| Registro e finalização de venda (com desconto autorizado) | UC06 — Registrar venda | VENDA, ITEM_VENDA, PAGAMENTO, PRODUTO, MOVIMENTACAO_ESTOQUE, CAIXA, USUARIO, NOTA_FISCAL | `vendas`, `estoque`, `caixa`, `integracoes` · tela PDV | `POST vendas/`, `POST vendas/autorizar-desconto/` e `GET vendas/{id}/` | `apps/vendas/tests/` (inclui concorrência e desconto) |
+| Retirada ou reforço de caixa | UC07 — Registrar retirada ou reforço de caixa | CAIXA, MOVIMENTACAO_CAIXA, USUARIO | `caixa` · tela Caixa | `GET`/`POST caixas/{id}/movimentacoes/` | `apps/caixa/tests/` |
+| Fechamento e conferência do caixa | UC08 — Fechar caixa | CAIXA, CONFERENCIA_CAIXA, MOVIMENTACAO_CAIXA, VENDA, PAGAMENTO, USUARIO | `caixa`, `relatorios` · tela Caixa | `GET caixas/{id}/resumo/` e `POST caixas/{id}/fechar/` | `apps/caixa/tests/` |
+| Cancelamento integral de venda | UC09 — Cancelar venda | VENDA, MOVIMENTACAO_ESTOQUE, PRODUTO, CAIXA, USUARIO, NOTA_FISCAL | `vendas`, `estoque`, `caixa`, `integracoes` · tela Vendas | `POST vendas/{id}/cancelar/` | `apps/vendas/tests/` e `apps/integracoes/tests/` |
+| Consulta de relatórios | UC10 — Consultar relatórios | PRODUTO, MOVIMENTACAO_ESTOQUE, VENDA, ITEM_VENDA, PAGAMENTO, CAIXA, MOVIMENTACAO_CAIXA, CONFERENCIA_CAIXA | `relatorios` · tela Relatórios | `GET relatorios/estoque/`, `relatorios/vendas/` e `relatorios/caixas/{id}/fechamento/` (com `?formato=csv`) | `apps/relatorios/tests/` |
+| Gerenciamento de usuários e permissões | UC11 — Gerenciar usuários e permissões | USUARIO | `usuarios` · tela Usuários | `GET`/`POST usuarios/`, `GET`/`PATCH usuarios/{id}/` | `apps/usuarios/tests/` |
+| Consumo da API por clientes externos | UC12 — Consultar API REST | Todas | API REST (DRF + JWT) · Swagger em `/api/docs/` | Todos os endpoints de `/api/v1/` | Testes de API em cada app e validação do schema OpenAPI |
+| Emissão de NFC-e | UC13 — Emitir NFC-e (Focus NFe) | NOTA_FISCAL, VENDA, ITEM_VENDA, PRODUTO (NCM) | `integracoes` · tela Notas fiscais | `GET notas-fiscais/`, `notas-fiscais/contagem/`, `notas-fiscais/configuracao/`; `POST notas-fiscais/{id}/transmitir/` e `notas-fiscais/transmitir-pendentes/` · API externa: Focus NFe `/v2/nfce` | `apps/integracoes/tests/` |
 
 ## Observações
 
-A API REST própria do CentralBeer será inicialmente destinada somente a consultas. Operações que alteram o estado do sistema, como cadastro, entrada de mercadorias, ajuste de estoque, abertura e fechamento de caixa, vendas e cancelamentos, serão executadas pela interface web protegida por autenticação e sessão do Django.
-
-Por esse motivo, algumas funcionalidades possuem relação com endpoints `GET` utilizados para consultar seus resultados, mas não possuem endpoints de escrita previstos no contrato inicial da API.
-
-A integração com o Open Food Facts é auxiliar ao cadastro de produtos. Os dados externos serão utilizados apenas como sugestão para informações como nome, marca e apresentação, permanecendo preço, estoque e demais informações operacionais sob responsabilidade do CentralBeer.
+- **API completa:** a Fase 1 previa uma API só de leitura, com as operações de escrita feitas pela interface com sessão do Django. Na implementação, a interface é uma SPA React que usa a própria API para tudo, autenticada com JWT ([ADR-001](../modelagem/arquitetura/decisoes/ADR-001-monolito-modular-com-spa.md) e [ADR-004](../modelagem/arquitetura/decisoes/ADR-004-autenticacao-jwt.md)).
+- **UC13:** o caso de uso da Fase 1 ("Consultar dados de produto no Open Food Facts") foi substituído pela emissão de NFC-e ([ADR-006](../modelagem/arquitetura/decisoes/ADR-006-integracao-focus-nfe.md)). O PDF de Casos de Uso foi mantido como registro do planejamento.
+- **Entidades novas:** NOTA_FISCAL (`TB_NOTA_FISCAL`), o campo NCM em PRODUTO e os campos de desconto em VENDA (`subtotal_centavos`, `desconto_centavos`, `autorizador_desconto`, `motivo_desconto`). A restrição `UQ(venda, forma)` de PAGAMENTO foi removida ([ADR-005](../modelagem/arquitetura/decisoes/ADR-005-pagamentos-multiplos.md)).
+- A lista completa de endpoints, perfis e filtros está em [docs/api/README.md](../api/README.md).
