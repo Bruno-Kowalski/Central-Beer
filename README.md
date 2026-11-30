@@ -194,7 +194,7 @@ A documentação completa dos protótipos e da identidade visual está disponív
 | Infraestrutura | Docker, Render (plano gratuito) e Neon (plano gratuito) | — |
 | CI | GitHub Actions | — |
 | Testes | Django TestCase, APITestCase e TransactionTestCase | — |
-| Segurança | Bandit, pip-audit e `check --deploy` (CI) | — |
+| Segurança | Bandit, pip-audit e `check --deploy` (CI); OWASP ZAP | — |
 | Lint do frontend | oxlint | — |
 | Modelagem | diagrams.net / draw.io e MySQL Workbench | — |
 
@@ -304,6 +304,7 @@ Toda a documentação está na pasta [`docs/`](docs/README.md).
 - [Integração externa — Focus NFe (NFC-e)](docs/integracao/README.md)
 - [Decisões de arquitetura (ADRs)](docs/modelagem/arquitetura/decisoes/README.md)
 - [Matriz de Rastreabilidade](docs/rastreabilidade/matriz-de-rastreabilidade.md)
+- [Segurança — Bandit, pip-audit e OWASP ZAP](docs/seguranca/README.md)
 - Swagger da aplicação publicada: https://centralbeer-api.onrender.com/api/docs/
 
 **Fase 1 (planejamento):**
@@ -467,7 +468,7 @@ As configurações vêm de variáveis de ambiente: arquivo `.env` no desenvolvim
 ## 13. Testes e qualidade
 
 ```bash
-python manage.py test                                         # 330 testes
+python manage.py test                                         # 337 testes
 python manage.py check --deploy
 python manage.py makemigrations --check --dry-run
 python manage.py spectacular --validate --fail-on-warn --file schema.yml
@@ -504,7 +505,7 @@ O Render só publica uma nova versão depois que o CI passa.
 - **SAST (Bandit):** sem achados. Quatro falsos positivos (mensagem de erro, exemplos do Swagger e a chave usada só em desenvolvimento) estão marcados com `# nosec` e justificados no código.
 - **Dependências (pip-audit):** a auditoria apontou 5 vulnerabilidades no Django REST Framework 3.16.1, entre elas duas que permitiam consumo de memória ilimitado por requisições não autenticadas. A dependência foi atualizada para a 3.18.3 e a nova auditoria não encontrou vulnerabilidades.
 - **Configuração de produção:** `check --deploy` sem avisos, HTTPS obrigatório com HSTS, cookies seguros, CORS restrito, CSP no frontend e limite de tentativas no login.
-- **DAST (OWASP ZAP):** ainda não executado — ver [próximos passos](#18-limitações-e-próximos-passos).
+- **DAST (OWASP ZAP):** varredura passiva da produção e varredura ativa da API (todos os endpoints, autenticada) numa cópia local em modo produção, **sem nenhuma falha**. A análise encontrou um bug real, já corrigido: uma condição de corrida ao renomear categorias gerava erro 500 em vez de 409. Também levou à inclusão de cabeçalhos de segurança (CSP na API, CSP do front sem `unsafe-inline`, Permissions-Policy, COOP/CORP/COEP, HSTS em todas as rotas e cookie CSRF `HttpOnly`) e à fixação das versões do Swagger UI e do ReDoc. Achados, falsos positivos, riscos aceitos e reteste estão em [docs/seguranca](docs/seguranca/README.md).
 
 ---
 
@@ -538,16 +539,18 @@ A atividade possui orientações específicas sobre o uso de inteligência artif
 
 ### Declaração de uso
 
-Houve utilização do ChatGPT como ferramenta de apoio durante o projeto.
+Houve utilização do ChatGPT e do Claude (Anthropic) como ferramentas de apoio durante o projeto.
 
 O uso envolveu principalmente:
 
 - interpretação e discussão do enunciado;
 - apoio na organização do repositório;
 - discussão de alternativas técnicas;
+- apoio na implementação, na revisão de código e na escrita de testes;
+- apoio na configuração de infraestrutura, CI e publicação;
 - revisão de consistência entre artefatos;
 - apoio na organização visual e documental;
-- revisão do README.
+- revisão do README e da documentação.
 
 As decisões relacionadas ao domínio do CentralBeer, incluindo estoque, vendas, caixa, pagamentos, regras de negócio e escopo, devem permanecer compreendidas e justificáveis pelos integrantes do grupo.
 
@@ -606,7 +609,7 @@ ci: configura testes do Django
 
 ### Próximos passos
 
-- executar a análise dinâmica (DAST) com OWASP ZAP contra o ambiente publicado e registrar achados e correções;
+- servir os arquivos do Swagger UI e do ReDoc pelo próprio backend (`drf-spectacular-sidecar`), eliminando a dependência de CDN nas páginas de documentação;
 - homologar a NFC-e com uma empresa real (`FOCUS_NFE_MODO=homologacao`);
 - mover o refresh token para um cookie `HttpOnly` quando front e API estiverem no mesmo domínio;
 - adicionar testes automatizados de interface no frontend.

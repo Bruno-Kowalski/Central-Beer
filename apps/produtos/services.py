@@ -44,12 +44,25 @@ def _validar_nome_categoria_unico(nome, ignorar_id=None):
         )
 
 
+def _salvar_categoria(categoria, update_fields=None):
+    try:
+        with transaction.atomic():
+            categoria.save(update_fields=update_fields)
+    except IntegrityError as exc:  # corrida: duas requisições passaram pela validação ao mesmo tempo
+        raise ConflitoError(
+            "Já existe uma categoria com este nome.",
+            codigo="categoria_duplicada",
+            erros={"nome": ["Já existe uma categoria com este nome."]},
+        ) from exc
+    return categoria
+
+
 @transaction.atomic
 def criar_categoria(*, nome, ativo=True):
     """Cria uma categoria com nome único (sem diferenciar maiúsculas)."""
     nome = nome.strip()
     _validar_nome_categoria_unico(nome)
-    return Categoria.objects.create(nome=nome, ativo=ativo)
+    return _salvar_categoria(Categoria(nome=nome, ativo=ativo))
 
 
 @transaction.atomic
@@ -60,8 +73,7 @@ def atualizar_categoria(categoria, **dados):
         _validar_nome_categoria_unico(dados["nome"], ignorar_id=categoria.pk)
     for campo, valor in dados.items():
         setattr(categoria, campo, valor)
-    categoria.save(update_fields=list(dados) or None)
-    return categoria
+    return _salvar_categoria(categoria, update_fields=list(dados) or None)
 
 
 def excluir_categoria(categoria):

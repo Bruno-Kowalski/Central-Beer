@@ -98,6 +98,7 @@ AUTH_USER_MODEL = "usuarios.Usuario"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.middleware.CabecalhosSegurancaMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -259,6 +260,13 @@ SIMPLE_JWT = {
 # OpenAPI / Swagger (drf-spectacular)
 # ---------------------------------------------------------------------------
 
+# Swagger UI e ReDoc vêm da CDN em versões FIXAS (nunca "@latest"): versões publicadas no
+# npm são imutáveis, e a CSP das páginas libera só estes caminhos exatos.
+SWAGGER_UI_VERSAO = "5.36.0"
+REDOC_VERSAO = "2.5.4"  # a 3.x exige <script type="module">, que o template do drf-spectacular não usa
+CDN_SWAGGER_UI = f"https://cdn.jsdelivr.net/npm/swagger-ui-dist@{SWAGGER_UI_VERSAO}"
+CDN_REDOC = f"https://cdn.jsdelivr.net/npm/redoc@{REDOC_VERSAO}"
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "CentralBeer API",
     "DESCRIPTION": (
@@ -274,9 +282,13 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "SCHEMA_PATH_PREFIX": r"/api/v1",
+    "SWAGGER_UI_DIST": CDN_SWAGGER_UI,
+    "SWAGGER_UI_FAVICON_HREF": f"{CDN_SWAGGER_UI}/favicon-32x32.png",
+    "REDOC_DIST": CDN_REDOC,
     "SWAGGER_UI_SETTINGS": {
         "persistAuthorization": True,
         "displayRequestDuration": True,
+        "validatorUrl": None,  # sem chamada ao validador externo do swagger.io
     },
     # Nomes estáveis para enums com o mesmo nome de campo em serializers diferentes.
     "ENUM_NAME_OVERRIDES": {
@@ -321,6 +333,29 @@ SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS > 0
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
+# A API usa JWT: nenhum JavaScript precisa ler o cookie CSRF (usado só pelo Django Admin).
+CSRF_COOKIE_HTTPONLY = True
+
+# Cabeçalhos enviados por apps.core.middleware.CabecalhosSegurancaMiddleware.
+CSP_API = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+CSP_PAGINAS = "; ".join([
+    "default-src 'self'",
+    f"script-src 'self' {CDN_SWAGGER_UI}/ {CDN_REDOC}/",
+    # Os templates do Swagger/ReDoc e do Django Admin têm blocos <style> próprios.
+    f"style-src 'self' 'unsafe-inline' {CDN_SWAGGER_UI}/ https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    f"img-src 'self' data: {CDN_SWAGGER_UI}/",
+    "worker-src 'self' blob:",  # o ReDoc processa o schema num Web Worker
+    "connect-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+])
+PERMISSIONS_POLICY = (
+    "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), "
+    "microphone=(), payment=(), usb=()"
+)
 
 # ---------------------------------------------------------------------------
 # Integração fiscal: Focus NFe (NFC-e)
