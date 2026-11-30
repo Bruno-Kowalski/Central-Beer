@@ -89,6 +89,24 @@ class CategoriaAPITests(BaseAPITest):
         resposta = self.client.post(URL_CATEGORIAS, {"nome": "   "}, format="json")
         self.assertEqual(resposta.status_code, 400)
 
+    # Corrida achada pelo OWASP ZAP (requisições em paralelo): as duas passam pela
+    # validação e só o banco percebe a duplicidade. Deve virar 409, nunca 500.
+    def test_corrida_ao_criar_categoria_duplicada_retorna_409(self):
+        with mock.patch("apps.produtos.services._validar_nome_categoria_unico"):
+            resposta = self.client.post(URL_CATEGORIAS, {"nome": "CERVEJAS"}, format="json")
+        self.assertEqual(resposta.status_code, 409)
+        self.assertEqual(resposta.data["codigo"], "categoria_duplicada")
+        self.assertEqual(Categoria.objects.filter(nome__iexact="cervejas").count(), 1)
+
+    def test_corrida_ao_renomear_categoria_duplicada_retorna_409(self):
+        url = f"{URL_CATEGORIAS}{self.refrigerantes.id}/"
+        with mock.patch("apps.produtos.services._validar_nome_categoria_unico"):
+            resposta = self.client.patch(url, {"nome": "Cervejas"}, format="json")
+        self.assertEqual(resposta.status_code, 409)
+        self.assertEqual(resposta.data["codigo"], "categoria_duplicada")
+        self.refrigerantes.refresh_from_db()
+        self.assertEqual(self.refrigerantes.nome, "Refrigerantes")
+
     def test_renomear_para_o_proprio_nome_e_permitido(self):
         url = f"{URL_CATEGORIAS}{self.cervejas.id}/"
         resposta = self.client.patch(url, {"nome": "cervejas"}, format="json")

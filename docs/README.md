@@ -12,6 +12,7 @@ Os PDFs da Fase 1 foram mantidos como registro do planejamento. Quando a impleme
 | [Integração Externa](integracao/README.md) | Emissão de NFC-e pela Focus NFe: fluxo, falhas, configuração e modo simulado |
 | [Decisões de arquitetura (ADRs)](modelagem/arquitetura/decisoes/README.md) | Monólito com SPA, banco, services, JWT, pagamentos, Focus NFe, hospedagem e desconto |
 | [Matriz de Rastreabilidade](rastreabilidade/matriz-de-rastreabilidade.md) | Funcionalidades × casos de uso × entidades × componentes × endpoints × testes |
+| [Segurança](seguranca/README.md) | Bandit, pip-audit e OWASP ZAP: achados, correções, riscos aceitos e reteste |
 | Swagger (produção) | https://centralbeer-api.onrender.com/api/docs/ |
 
 ## Fase 1 — planejamento
