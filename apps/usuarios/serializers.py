@@ -60,7 +60,8 @@ class LogoutSerializer(serializers.Serializer):
     refresh = serializers.CharField(help_text="Refresh token a ser revogado.")
 
     default_error_messages = {
-        "token_invalido": "Refresh token inválido, expirado ou já revogado.",
+        # Falso positivo do bandit: mensagem de erro, não é senha.
+        "token_invalido": "Refresh token inválido, expirado ou já revogado.",  # nosec B105
     }
 
     def validate_refresh(self, valor):

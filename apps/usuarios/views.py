@@ -30,7 +30,8 @@ TAG_AUTH = ["Autenticação"]
     examples=[
         OpenApiExample(
             "Credenciais",
-            value={"username": "admin", "password": "sua-senha"},
+            # Falso positivo do bandit: exemplo do Swagger.
+            value={"username": "admin", "password": "sua-senha"},  # nosec B105
             request_only=True,
         ),
     ],

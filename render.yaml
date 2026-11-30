@@ -1,0 +1,102 @@
+# Blueprint do Render: backend (Docker) e frontend (site estático), ambos no plano gratuito.
+# O banco é o PostgreSQL do Neon (plano gratuito), informado em DATABASE_URL:
+# por isso não há bloco "databases" aqui.
+#
+# Variáveis com "sync: false" são pedidas pelo painel do Render na criação do
+# Blueprint e nunca ficam no repositório.
+
+services:
+  # --- Backend: Django + Gunicorn ------------------------------------------------
+  - type: web
+    name: centralbeer-api
+    runtime: docker
+    plan: free
+    region: virginia # perto do Neon em AWS us-east-1
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/
+    # Só publica depois que o CI (GitHub Actions) passar.
+    autoDeployTrigger: checksPass
+    buildFilter:
+      ignoredPaths:
+        - frontend/**
+        - docs/**
+        - images/**
+        - "**/*.md"
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      # Valores aleatórios de 256 bits gerados pelo Render (>= 32 bytes, como o JWT exige).
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: JWT_SIGNING_KEY
+        generateValue: true
+      # Connection string do Neon (direta, sem "-pooler"), com ?sslmode=require.
+      - key: DATABASE_URL
+        sync: false
+      # Endereço do frontend, ex.: https://centralbeer.onrender.com (sem barra no final).
+      # O host do próprio backend entra sozinho em ALLOWED_HOSTS via RENDER_EXTERNAL_HOSTNAME.
+      - key: DJANGO_CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: DJANGO_SECURE_SSL_REDIRECT
+        value: "True"
+      - key: DJANGO_SESSION_COOKIE_SECURE
+        value: "True"
+      - key: DJANGO_CSRF_COOKIE_SECURE
+        value: "True"
+      - key: DJANGO_SECURE_HSTS_SECONDS
+        value: "31536000"
+      # Administrador inicial (comando garantir_admin; só cria se ainda não existir).
+      - key: DJANGO_ADMIN_USERNAME
+        sync: false
+      - key: DJANGO_ADMIN_NOME
+        sync: false
+      - key: DJANGO_ADMIN_PASSWORD
+        sync: false
+      - key: FOCUS_NFE_MODO
+        value: simulado
+      - key: WEB_CONCURRENCY
+        value: "2"
+      # Dados de demonstração (opcional): adicione pelo painel DJANGO_SEED_DEMO=True e
+      # DEMO_SENHA=<senha dos usuários admin.demo e atendente.demo>.
+
+  # --- Frontend: React (Vite) -------------------------------------------------------
+  - type: web
+    name: centralbeer
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - frontend/**
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Endereço da API, ex.: https://centralbeer-api.onrender.com/api/v1
+      # Vai para o JavaScript no build: se mudar, é preciso publicar de novo.
+      - key: VITE_API_URL
+        sync: false
+    # O React Router cuida das rotas: qualquer caminho sem arquivo devolve o index.html.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: same-origin
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://*.onrender.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+      # Arquivos com hash no nome nunca mudam: cache longo.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
