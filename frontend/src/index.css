@@ -38,3 +38,87 @@ input {
   background: #f5b82e;
   color: #0b0b0b;
 }
+
+/* --- Bootstrap no tema da marca (modo escuro) ----------------------------- */
+[data-bs-theme="dark"] {
+  --bs-body-bg: #111111;
+  --bs-body-color: #f5f2e9;
+  --bs-body-font-family: Arial, Helvetica, sans-serif;
+  --bs-secondary-color: #b8b8b8;
+  --bs-border-color: #3a3a3a;
+  --bs-tertiary-bg: #171717;
+  --bs-link-color: #f5b82e;
+  --bs-link-color-rgb: 245, 184, 46;
+  --bs-link-hover-color: #ffd875;
+  --bs-link-hover-color-rgb: 255, 216, 117;
+  --bs-success: #4ade80;
+  --bs-danger: #f87171;
+  --bs-focus-ring-color: rgba(245, 184, 46, 0.35);
+}
+
+.form-control,
+.form-select {
+  background-color: #171717;
+  border-color: #3a3a3a;
+  color: #f5f2e9;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: #1c1c1c;
+  border-color: #f5b82e;
+  color: #f5f2e9;
+  box-shadow: 0 0 0 0.2rem rgba(245, 184, 46, 0.25);
+}
+
+.form-control::placeholder {
+  color: #777;
+}
+
+.form-label {
+  color: #b8b8b8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.btn-primary {
+  --bs-btn-color: #0b0b0b;
+  --bs-btn-bg: #f5b82e;
+  --bs-btn-border-color: #f5b82e;
+  --bs-btn-hover-color: #0b0b0b;
+  --bs-btn-hover-bg: #ffd875;
+  --bs-btn-hover-border-color: #ffd875;
+  --bs-btn-active-color: #0b0b0b;
+  --bs-btn-active-bg: #e0a51f;
+  --bs-btn-active-border-color: #e0a51f;
+  --bs-btn-disabled-color: #0b0b0b;
+  --bs-btn-disabled-bg: #8a6a1f;
+  --bs-btn-disabled-border-color: #8a6a1f;
+  --bs-btn-focus-shadow-rgb: 245, 184, 46;
+  font-weight: 700;
+}
+
+.btn-outline-warning {
+  --bs-btn-color: #f5b82e;
+  --bs-btn-border-color: #725a25;
+  --bs-btn-hover-color: #0b0b0b;
+  --bs-btn-hover-bg: #f5b82e;
+  --bs-btn-hover-border-color: #f5b82e;
+}
+
+.alert-danger {
+  --bs-alert-bg: #2a1414;
+  --bs-alert-border-color: #5c2626;
+  --bs-alert-color: #f87171;
+}
+
+.alert-warning {
+  --bs-alert-bg: #292315;
+  --bs-alert-border-color: #57451e;
+  --bs-alert-color: #ffd875;
+}
+
+:focus-visible {
+  outline: 2px solid #f5b82e;
+  outline-offset: 2px;
+}
