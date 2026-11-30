@@ -10,13 +10,14 @@
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_DB: centralbeer
       POSTGRES_USER: centralbeer
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-centralbeer-local}
     volumes:
-      - dados_postgres:/var/lib/postgresql/data
+      # A partir do 18, a imagem guarda os dados em /var/lib/postgresql/18/docker.
+      - dados_postgres:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U centralbeer -d centralbeer"]
       interval: 3s
