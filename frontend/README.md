@@ -1,16 +1,44 @@
-# React + Vite
+# CentralBeer — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+SPA em React 19 + Vite, com React Router, axios e Bootstrap 5.3 (tema escuro da marca).
 
-Currently, two official plugins are available:
+## Como rodar
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+cp .env.example .env      # VITE_API_URL aponta para o backend (padrão: http://localhost:8000/api/v1)
+npm install
+npm run dev               # http://localhost:5173
+```
 
-## React Compiler
+O backend precisa estar rodando e liberar a origem do front em `DJANGO_CORS_ALLOWED_ORIGINS`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Scripts
 
-## Expanding the Oxlint configuration
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | servidor de desenvolvimento |
+| `npm run build` | build de produção em `dist/` |
+| `npm run lint` | lint com oxlint |
+| `npm run preview` | serve o build localmente |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Organização
+
+```
+src/
+  api/         cliente axios (JWT + renovação automática), autenticação e tratamento de erros
+  contexts/    AuthContext (sessão do usuário)
+  hooks/       useAuth
+  components/  Layout, ProtectedRoute, TelaCarregando
+  pages/       Login, Painel e demais telas
+  utils/       formatação de centavos e datas
+  rotas.js     módulos do menu e permissões por perfil
+```
+
+## Autenticação
+
+- O access token fica só em memória; o refresh token fica no `localStorage` para manter a sessão ao recarregar.
+  É uma decisão acadêmica: um cookie `httpOnly` seria mais seguro contra XSS.
+- Ao receber 401, o cliente renova o token **uma única vez** (mesmo com várias requisições simultâneas)
+  e repete a requisição. Se não for possível renovar, a sessão é encerrada e o usuário volta ao login.
+- Telas de administrador ficam ocultas para atendentes, mas a permissão é sempre validada no servidor.
+- O backend no Render gratuito hiberna; o primeiro acesso pode levar até um minuto e a tela de login avisa.
