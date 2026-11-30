@@ -50,7 +50,8 @@ if not SECRET_KEY:
         raise ImproperlyConfigured(
             "DJANGO_SECRET_KEY não definida. Ela é obrigatória com DJANGO_DEBUG=False."
         )
-    SECRET_KEY = "django-insecure-somente-desenvolvimento-local"
+    # Falso positivo do bandit: só com DEBUG=True.
+    SECRET_KEY = "django-insecure-somente-desenvolvimento-local"  # nosec B105
 
 ALLOWED_HOSTS = env_lista(
     "DJANGO_ALLOWED_HOSTS",

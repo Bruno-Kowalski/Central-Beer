@@ -1,0 +1,3 @@
+# Scripts de shell sempre com LF: com CRLF o container quebra ("no such file or directory").
+*.sh text eol=lf
+Dockerfile text eol=lf

@@ -42,7 +42,8 @@ class UsuarioViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         request=UsuarioCriacaoSerializer,
         responses={201: UsuarioSerializer, **respostas_erro(400, 401, 403, 409)},
         examples=[OpenApiExample("Atendente", request_only=True, value={
-            "username": "maria.silva", "nome": "Maria Silva", "perfil": "ATENDENTE", "password": "Senha-Forte-2026"})],
+            # Falso positivo do bandit: exemplo do Swagger.
+            "username": "maria.silva", "nome": "Maria Silva", "perfil": "ATENDENTE", "password": "Senha-Forte-2026"})],  # nosec B105
     )
     def create(self, request):
         entrada = UsuarioCriacaoSerializer(data=request.data)

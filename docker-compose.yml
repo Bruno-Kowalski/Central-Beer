@@ -1,0 +1,42 @@
+# Ambiente local parecido com a produção: backend na mesma imagem do Render e
+# PostgreSQL no lugar do Neon. O front continua com `npm run dev` fora do Docker.
+#
+#   docker compose up --build        -> http://localhost:8000/api/docs/
+#   docker compose down -v           -> para e apaga o banco local
+#   BACKEND_PORT=18000 docker compose up  -> outra porta, se a 8000 estiver ocupada
+#
+# A senha abaixo é só deste Postgres local (não exposto fora do Docker).
+# Para usar outra: POSTGRES_PASSWORD=... no .env.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: centralbeer
+      POSTGRES_USER: centralbeer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-centralbeer-local}
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U centralbeer -d centralbeer"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Sobrescreve o DATABASE_URL do .env (SQLite) pelo Postgres do serviço db.
+      DATABASE_URL: postgres://centralbeer:${POSTGRES_PASSWORD:-centralbeer-local}@db:5432/centralbeer
+      PORT: "8000"
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dados_postgres:
