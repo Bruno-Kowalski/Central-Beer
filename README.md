@@ -184,7 +184,7 @@ A documentação completa dos protótipos e da identidade visual está disponív
 | Backend | Django | 5.2 LTS |
 | API REST | Django REST Framework | 3.18 |
 | Autenticação | djangorestframework-simplejwt (com blacklist) | 5.5 |
-| Documentação da API | drf-spectacular (OpenAPI 3, Swagger UI e ReDoc) | 0.30 |
+| Documentação da API | drf-spectacular (OpenAPI 3, Swagger UI e ReDoc) + drf-spectacular-sidecar (arquivos servidos pelo backend, sem CDN) | 0.30 |
 | Filtros e CORS | django-filter e django-cors-headers | — |
 | Frontend | React + Vite (SPA), React Router, axios | React 19, Vite 8 |
 | Estilos | Bootstrap | 5.3 |
@@ -196,6 +196,7 @@ A documentação completa dos protótipos e da identidade visual está disponív
 | Testes | Django TestCase, APITestCase e TransactionTestCase | — |
 | Segurança | Bandit, pip-audit e `check --deploy` (CI); OWASP ZAP | — |
 | Lint do frontend | oxlint | — |
+| Testes do frontend | Vitest + Testing Library (jsdom) | Vitest 5 |
 | Modelagem | diagrams.net / draw.io e MySQL Workbench | — |
 
 ---
@@ -468,11 +469,11 @@ As configurações vêm de variáveis de ambiente: arquivo `.env` no desenvolvim
 ## 13. Testes e qualidade
 
 ```bash
-python manage.py test                                         # 337 testes
+python manage.py test                                         # 338 testes
 python manage.py check --deploy
 python manage.py makemigrations --check --dry-run
 python manage.py spectacular --validate --fail-on-warn --file schema.yml
-cd frontend && npm run lint && npm run build
+cd frontend && npm run lint && npm test && npm run build      # 41 testes de interface
 ```
 
 A suíte cobre, entre outros cenários:
@@ -487,6 +488,24 @@ A suíte cobre, entre outros cenários:
 
 No SQLite, os 5 testes de concorrência são pulados; no CI, a suíte inteira roda em PostgreSQL 18.
 
+### Testes de interface (frontend)
+
+`npm test` roda **41 testes** com **Vitest** e **Testing Library** (jsdom). As telas são testadas como o usuário as usa: os testes localizam campos e botões pelo texto e pelo rótulo, digitam, clicam e usam o teclado. A API é simulada.
+
+- **PDV de ponta a ponta:**
+  - leitor de código de barras e busca por nome;
+  - venda por caixa e pagamento em dinheiro com troco, feitos só pelo teclado (F2, F6, F7, F10);
+  - "Finalizar" bloqueado até quitar;
+  - caixa fechado bloqueia a venda;
+  - desconto com autorização de administrador;
+  - **queda de rede**: tentar de novo reaproveita o mesmo `operacao_uid`, então não há venda duplicada;
+  - o corpo enviado **não leva preços nem totais**.
+- **Login:** servidor acordando/indisponível, validação, senha errada (o campo é limpo) e retorno à tela de origem.
+- **Rotas e menu por perfil:** sem sessão vai para o login, o atendente não abre telas de administrador e o menu esconde Relatórios e Usuários do atendente.
+- **Lógica do PDV e formatação:** carrinho, troco, desconto (mesmo arredondamento do servidor) e conversão de valores digitados em centavos.
+
+> No Windows, rode `npm test` pelo PowerShell ou pelo terminal do VS Code. O Git Bash informa a letra do drive em minúscula (`c:/`), e o Vitest acaba carregando os módulos duas vezes.
+
 ### Integração contínua
 
 A cada push e pull request, o GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) executa:
@@ -496,7 +515,7 @@ A cada push e pull request, o GitHub Actions ([`ci.yml`](.github/workflows/ci.ym
 | Backend | Testes em PostgreSQL 18 com `DEBUG=False`, `check --deploy`, migrations em dia e schema OpenAPI |
 | Segurança | Bandit (análise estática) e pip-audit (vulnerabilidades em dependências) |
 | Docker | Build da imagem de produção |
-| Frontend | Lint (oxlint) e build |
+| Frontend | Lint (oxlint), testes de interface (Vitest) e build |
 
 O Render só publica uma nova versão depois que o CI passa.
 
@@ -505,7 +524,7 @@ O Render só publica uma nova versão depois que o CI passa.
 - **SAST (Bandit):** sem achados. Quatro falsos positivos (mensagem de erro, exemplos do Swagger e a chave usada só em desenvolvimento) estão marcados com `# nosec` e justificados no código.
 - **Dependências (pip-audit):** a auditoria apontou 5 vulnerabilidades no Django REST Framework 3.16.1, entre elas duas que permitiam consumo de memória ilimitado por requisições não autenticadas. A dependência foi atualizada para a 3.18.3 e a nova auditoria não encontrou vulnerabilidades.
 - **Configuração de produção:** `check --deploy` sem avisos, HTTPS obrigatório com HSTS, cookies seguros, CORS restrito, CSP no frontend e limite de tentativas no login.
-- **DAST (OWASP ZAP):** varredura passiva da produção e varredura ativa da API (todos os endpoints, autenticada) numa cópia local em modo produção, **sem nenhuma falha**. A análise encontrou um bug real, já corrigido: uma condição de corrida ao renomear categorias gerava erro 500 em vez de 409. Também levou à inclusão de cabeçalhos de segurança (CSP na API, CSP do front sem `unsafe-inline`, Permissions-Policy, COOP/CORP/COEP, HSTS em todas as rotas e cookie CSRF `HttpOnly`) e à fixação das versões do Swagger UI e do ReDoc. Achados, falsos positivos, riscos aceitos e reteste estão em [docs/seguranca](docs/seguranca/README.md).
+- **DAST (OWASP ZAP):** varredura passiva da produção e varredura ativa da API (todos os endpoints, autenticada) numa cópia local em modo produção, **sem nenhuma falha**. A análise encontrou um bug real, já corrigido: uma condição de corrida ao renomear categorias gerava erro 500 em vez de 409. Também levou à inclusão de cabeçalhos de segurança (CSP na API, CSP do front sem `unsafe-inline`, Permissions-Policy, COOP/CORP/COEP, HSTS em todas as rotas e cookie CSRF `HttpOnly`) e a servir o Swagger UI e o ReDoc pelo próprio backend, sem CDN. Achados, falsos positivos, riscos aceitos e reteste estão em [docs/seguranca](docs/seguranca/README.md).
 
 ---
 
@@ -609,10 +628,8 @@ ci: configura testes do Django
 
 ### Próximos passos
 
-- servir os arquivos do Swagger UI e do ReDoc pelo próprio backend (`drf-spectacular-sidecar`), eliminando a dependência de CDN nas páginas de documentação;
 - homologar a NFC-e com uma empresa real (`FOCUS_NFE_MODO=homologacao`);
-- mover o refresh token para um cookie `HttpOnly` quando front e API estiverem no mesmo domínio;
-- adicionar testes automatizados de interface no frontend.
+- mover o refresh token para um cookie `HttpOnly` quando front e API estiverem no mesmo domínio.
 
 ---
 
