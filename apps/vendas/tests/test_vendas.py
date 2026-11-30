@@ -525,6 +525,7 @@ class RestricoesBancoTests(BaseVendaTest):
     def _venda(self, **dados):
         padrao = dict(caixa=self.caixa, atendente=self.atendente, operacao_uid=uid(), total_centavos=450)
         padrao.update(dados)
+        padrao.setdefault("subtotal_centavos", padrao["total_centavos"] + padrao.get("desconto_centavos", 0))
         return Venda.objects.create(**padrao)
 
     def test_venda_cancelada_exige_dados_do_cancelamento(self):

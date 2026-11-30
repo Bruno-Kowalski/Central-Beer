@@ -31,6 +31,21 @@ class Venda(models.Model):
     status = models.CharField(
         "status", max_length=10, choices=Status.choices, default=Status.FINALIZADA, db_column="STATUS"
     )
+    # subtotal = soma dos itens; total = subtotal − desconto (o que o cliente paga).
+    subtotal_centavos = models.PositiveIntegerField("subtotal (centavos)", default=0, db_column="SUBTOTAL_CENTAVOS")
+    desconto_centavos = models.PositiveIntegerField("desconto (centavos)", default=0, db_column="DESCONTO_CENTAVOS")
+    autorizador_desconto = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="descontos_autorizados",
+        null=True,
+        blank=True,
+        verbose_name="autorizador do desconto",
+        db_column="AUTORIZADOR_DESCONTO_ID",
+    )
+    motivo_desconto = models.CharField(
+        "motivo do desconto", max_length=255, null=True, blank=True, db_column="MOTIVO_DESCONTO"
+    )
     total_centavos = models.PositiveIntegerField("total (centavos)", db_column="TOTAL_CENTAVOS")
     cancelada_em = models.DateTimeField("cancelada em", null=True, blank=True, db_column="CANCELADA_EM")
     autorizador_cancelamento = models.ForeignKey(
@@ -57,6 +72,18 @@ class Venda(models.Model):
         ]
         constraints = [
             models.CheckConstraint(condition=Q(total_centavos__gt=0), name="ck_venda_total_positivo"),
+            models.CheckConstraint(
+                condition=Q(total_centavos=F("subtotal_centavos") - F("desconto_centavos")),
+                name="ck_venda_total_igual_subtotal_menos_desconto",
+            ),
+            models.CheckConstraint(
+                condition=Q(desconto_centavos=0, autorizador_desconto__isnull=True, motivo_desconto__isnull=True)
+                | (
+                    Q(desconto_centavos__gt=0, autorizador_desconto__isnull=False, motivo_desconto__isnull=False)
+                    & ~Q(motivo_desconto="")
+                ),
+                name="ck_venda_desconto_autorizado",
+            ),
             models.CheckConstraint(
                 condition=(
                     Q(

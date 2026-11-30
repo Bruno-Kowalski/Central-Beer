@@ -92,6 +92,7 @@ function ResultadoVendas({ params }) {
           valor={formatarCentavos(totais.canceladas_total_centavos)}
           destaque={totais.vendas_canceladas ? "texto-alerta" : ""}
         />
+        <Valor rotulo={`Descontos (${totais.vendas_com_desconto})`} valor={formatarCentavos(totais.descontos_centavos)} />
       </div>
 
       <h3 className="subtitulo">Por forma de pagamento</h3>

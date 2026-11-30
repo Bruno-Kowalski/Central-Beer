@@ -17,6 +17,7 @@ api_v1 = [
     path("", include("apps.vendas.urls")),
     path("", include("apps.relatorios.urls")),
     path("", include("apps.usuarios.urls")),
+    path("", include("apps.integracoes.urls")),
 ]
 
 urlpatterns = [

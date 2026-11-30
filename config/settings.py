@@ -90,6 +90,7 @@ INSTALLED_APPS = [
     "apps.caixa.apps.CaixaConfig",
     "apps.vendas.apps.VendasConfig",
     "apps.relatorios.apps.RelatoriosConfig",
+    "apps.integracoes.apps.IntegracoesConfig",
 ]
 
 AUTH_USER_MODEL = "usuarios.Usuario"
@@ -286,6 +287,9 @@ SPECTACULAR_SETTINGS = {
         "StatusCaixaEnum": "apps.caixa.models.Caixa.Status",
         "TipoMovimentacaoCaixaEnum": "apps.caixa.models.MovimentacaoCaixa.Tipo",
         "StatusVendaEnum": "apps.vendas.models.Venda.Status",
+        "TipoDescontoEnum": "apps.vendas.serializers.TIPOS_DESCONTO",
+        "StatusNotaFiscalEnum": "apps.integracoes.models.NotaFiscal.Status",
+        "AmbienteNotaFiscalEnum": "apps.integracoes.models.NotaFiscal.Ambiente",
     },
     "TAGS": [
         {"name": "Autenticação", "description": "Login, renovação e revogação de tokens JWT."},
@@ -296,6 +300,7 @@ SPECTACULAR_SETTINGS = {
         {"name": "Caixa"},
         {"name": "Vendas"},
         {"name": "Relatórios"},
+        {"name": "Notas fiscais", "description": "Emissão de NFC-e pela Focus NFe (ou em modo simulado)."},
     ],
 }
 
@@ -315,6 +320,25 @@ SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS > 0
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
+
+# ---------------------------------------------------------------------------
+# Integração fiscal: Focus NFe (NFC-e)
+# ---------------------------------------------------------------------------
+# "simulado" (padrão) imita as respostas da API sem chamar a Focus e sem valor fiscal.
+# "homologacao"/"producao" exigem FOCUS_NFE_TOKEN e FOCUS_NFE_CNPJ_EMITENTE (nunca no repositório).
+
+FOCUS_NFE_MODOS = ("simulado", "homologacao", "producao")
+FOCUS_NFE_MODO = os.getenv("FOCUS_NFE_MODO", "simulado").strip().lower()
+if FOCUS_NFE_MODO not in FOCUS_NFE_MODOS:
+    raise ImproperlyConfigured(f"FOCUS_NFE_MODO deve ser um de: {', '.join(FOCUS_NFE_MODOS)}.")
+FOCUS_NFE_TOKEN = os.getenv("FOCUS_NFE_TOKEN", "").strip()
+FOCUS_NFE_CNPJ_EMITENTE = "".join(c for c in os.getenv("FOCUS_NFE_CNPJ_EMITENTE", "") if c.isdigit())
+FOCUS_NFE_TIMEOUT_CONEXAO = env_int("FOCUS_NFE_TIMEOUT_CONEXAO", 3)
+FOCUS_NFE_TIMEOUT_LEITURA = env_int("FOCUS_NFE_TIMEOUT_LEITURA", 20)
+# Tributação padrão dos itens (Simples Nacional, revenda dentro do estado). Ajuste com o contador.
+FOCUS_NFE_CFOP = os.getenv("FOCUS_NFE_CFOP", "5102")
+FOCUS_NFE_ICMS_SITUACAO_TRIBUTARIA = os.getenv("FOCUS_NFE_ICMS_SITUACAO_TRIBUTARIA", "102")
+FOCUS_NFE_ICMS_ORIGEM = os.getenv("FOCUS_NFE_ICMS_ORIGEM", "0")
 
 # ---------------------------------------------------------------------------
 # Logs no stdout (capturados pelo Render)

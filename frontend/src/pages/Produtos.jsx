@@ -20,6 +20,7 @@ const PRODUTO_VAZIO = {
   nome: "",
   marca: "",
   apresentacao: "",
+  ncm: "",
   preco: { texto: "", centavos: null },
   unidades_por_caixa: "1",
   estoque_minimo_unidades: "0",
@@ -34,6 +35,7 @@ function paraFormulario(produto) {
     nome: produto.nome,
     marca: produto.marca ?? "",
     apresentacao: produto.apresentacao ?? "",
+    ncm: produto.ncm ?? "",
     preco: { texto: centavosParaTexto(produto.preco_unitario_centavos), centavos: produto.preco_unitario_centavos },
     unidades_por_caixa: String(produto.unidades_por_caixa),
     estoque_minimo_unidades: String(produto.estoque_minimo_unidades),
@@ -50,6 +52,8 @@ function validarProduto(campos) {
   if (campos.preco.centavos === null || campos.preco.centavos < 0) erros.preco_unitario_centavos = "Informe um preço válido.";
   if (inteiroOuNulo(campos.unidades_por_caixa, 1) === null) erros.unidades_por_caixa = "Use um número inteiro maior que zero.";
   if (inteiroOuNulo(campos.estoque_minimo_unidades, 0) === null) erros.estoque_minimo_unidades = "Use um número inteiro (0 ou mais).";
+  const ncm = campos.ncm.replace(/\D/g, "");
+  if (campos.ncm.trim() && ncm.length !== 8) erros.ncm = "O NCM tem 8 dígitos (ex.: 2203.00.00).";
   return erros;
 }
 
@@ -85,6 +89,7 @@ function FormProduto({ produto, categorias, aoSalvar, aoCancelar }) {
       nome: campos.nome.trim(),
       marca: campos.marca.trim(),
       apresentacao: campos.apresentacao.trim(),
+      ncm: campos.ncm.replace(/\D/g, ""),
       preco_unitario_centavos: campos.preco.centavos,
       unidades_por_caixa: Number(campos.unidades_por_caixa),
       estoque_minimo_unidades: Number(campos.estoque_minimo_unidades),
@@ -166,6 +171,11 @@ function FormProduto({ produto, categorias, aoSalvar, aoCancelar }) {
         {campoTexto("marca", "Marca (opcional)", { maxLength: 100 })}
         {campoTexto("apresentacao", "Apresentação (opcional)", { maxLength: 100, placeholder: "Ex.: lata 350 ml" })}
       </div>
+      {campoTexto("ncm", "NCM (necessário para emitir NFC-e)", {
+        maxLength: 10,
+        inputMode: "numeric",
+        placeholder: "Ex.: 2203.00.00",
+      })}
       <div className="mb-3">
         <label htmlFor="produto-preco" className="form-label">
           Preço por unidade

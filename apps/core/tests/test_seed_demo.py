@@ -5,6 +5,7 @@ from django.test import TestCase
 
 from apps.caixa.models import Caixa
 from apps.estoque.models import MovimentacaoEstoque
+from apps.integracoes.models import NotaFiscal
 from apps.produtos.models import Categoria, Produto
 from apps.usuarios.models import Usuario
 from apps.vendas.models import Venda
@@ -28,6 +29,15 @@ class SeedDemoTests(TestCase):
         self.assertFalse(Venda.objects.exists())
         self.assertNotIn("Senha gerada", saida)
         self.assertTrue(self.client.login(username="admin.demo", password="Senha-Demo-123"))
+        self.assertFalse(Produto.objects.filter(ncm="").exists())  # todos prontos para emitir NFC-e
+
+    def test_completa_ncm_de_banco_antigo_sem_sobrescrever(self):
+        rodar("--senha", "Senha-Demo-123")
+        Produto.objects.filter(codigo_interno="CERV-001").update(ncm="")
+        Produto.objects.filter(codigo_interno="CERV-002").update(ncm="22029900")  # informado pelo admin
+        rodar()
+        self.assertEqual(Produto.objects.get(codigo_interno="CERV-001").ncm, "22030000")
+        self.assertEqual(Produto.objects.get(codigo_interno="CERV-002").ncm, "22029900")
 
     def test_e_idempotente(self):
         rodar("--senha", "Senha-Demo-123", "--com-vendas")
@@ -48,6 +58,9 @@ class SeedDemoTests(TestCase):
         self.assertEqual(caixa.movimentacoes.count(), 1)
         # Estorno do cancelamento devolveu o suco ao estoque.
         self.assertEqual(Produto.objects.get(codigo_interno="SUCO-001").estoque_atual_unidades, 30)
+        # Mesmo fluxo do PDV (modo simulado): 5 NFC-e autorizadas e a da venda cancelada também cancelada.
+        self.assertEqual(NotaFiscal.objects.filter(status="AUTORIZADA").count(), 5)
+        self.assertEqual(NotaFiscal.objects.filter(status="CANCELADA").count(), 1)
 
     def test_gera_senha_quando_nao_informada(self):
         saida = rodar()

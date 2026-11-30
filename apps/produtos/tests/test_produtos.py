@@ -202,6 +202,28 @@ class ProdutoCadastroTests(BaseAPITest):
         for campo in ("categoria", "codigo_interno", "nome", "preco_unitario_centavos"):
             self.assertIn(campo, resposta.data["erros"])
 
+    def test_ncm_aceita_pontuacao_e_grava_so_digitos(self):
+        resposta = self.client.post(URL_PRODUTOS, self.payload_produto(ncm="2203.00.00"), format="json")
+        self.assertEqual(resposta.status_code, 201, resposta.data)
+        self.assertEqual(resposta.data["ncm"], "22030000")
+
+    def test_ncm_e_opcional_no_cadastro(self):
+        resposta = self.client.post(URL_PRODUTOS, self.payload_produto(), format="json")
+        self.assertEqual(resposta.status_code, 201)
+        self.assertEqual(resposta.data["ncm"], "")
+
+    def test_ncm_invalido_e_recusado_no_campo(self):
+        for valor in ["123", "2203000a", "220300000"]:
+            with self.subTest(valor=valor):
+                resposta = self.client.post(URL_PRODUTOS, self.payload_produto(ncm=valor), format="json")
+                self.assertEqual(resposta.status_code, 400)
+                self.assertIn("ncm", resposta.data["erros"])
+
+    def test_banco_recusa_ncm_fora_do_formato(self):
+        produto = self.criar_produto()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Produto.objects.filter(pk=produto.pk).update(ncm="123")
+
     def test_preco_decimal_e_recusado(self):
         resposta = self.client.post(URL_PRODUTOS, self.payload_produto(preco_unitario_centavos=4.75), format="json")
         self.assertEqual(resposta.status_code, 400)
