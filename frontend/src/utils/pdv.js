@@ -111,9 +111,46 @@ export function montarPagamento({ forma, aplicado, recebido }, falta) {
 }
 
 /** Corpo do POST /vendas/. Totais e troco não são enviados: o servidor calcula. */
-export function corpoDaVenda(operacaoUid, carrinho, pagamentos) {
+// --- Desconto (mesmas regras do servidor) ---------------------------------------
+
+export const DESCONTO_VALOR = "VALOR";
+export const DESCONTO_PERCENTUAL = "PERCENTUAL";
+
+/**
+ * Desconto em centavos sobre o subtotal. `desconto.valor` é centavos (VALOR) ou
+ * centésimos de ponto percentual (PERCENTUAL, 1000 = 10%), arredondado ao centavo
+ * mais próximo — igual ao servidor, que é quem decide.
+ */
+export function calcularDesconto(subtotal, desconto) {
+  if (!desconto) return 0;
+  if (desconto.tipo === DESCONTO_PERCENTUAL) return Math.floor((subtotal * desconto.valor + 5000) / 10000);
+  return desconto.valor;
+}
+
+/** "10" → 1000; "7,5" → 750; "12,25%" → 1225. Null se inválido (precisa ser > 0 e < 100, até 2 casas). */
+export function paraPercentual(texto) {
+  const limpo = String(texto ?? "").replace("%", "").trim().replace(",", ".");
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(limpo)) return null;
+  const [inteiro, fracao = ""] = limpo.split(".");
+  const valor = Number(inteiro) * 100 + Number(fracao.padEnd(2, "0"));
+  return valor > 0 && valor < 10000 ? valor : null;
+}
+
+/** Desconto que não pode ser usado com o carrinho atual (zera a venda ou arredonda para 0). */
+export function descontoInvalido(subtotal, desconto) {
+  if (!desconto) return "";
+  const centavos = calcularDesconto(subtotal, desconto);
+  if (centavos <= 0) return "O desconto arredondado ficou em R$ 0,00.";
+  if (centavos >= subtotal) return "O desconto não pode zerar a venda.";
+  return "";
+}
+
+export function corpoDaVenda(operacaoUid, carrinho, pagamentos, desconto = null) {
   return {
     operacao_uid: operacaoUid,
+    ...(desconto && {
+      desconto: { tipo: desconto.tipo, valor: desconto.valor, motivo: desconto.motivo, autorizacao: desconto.autorizacao },
+    }),
     itens: carrinho.map((item) => ({ produto_id: item.produto.id, modo_venda: item.modo, quantidade: item.quantidade })),
     pagamentos: pagamentos.map(({ forma, valor_aplicado_centavos, valor_recebido_centavos }) =>
       forma === "DINHEIRO"

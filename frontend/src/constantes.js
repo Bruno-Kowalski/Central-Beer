@@ -28,3 +28,17 @@ export const OPCOES_ATIVO = [
   { valor: "false", nome: "Inativos" },
   { valor: "", nome: "Todos" },
 ];
+
+/** Situação da NFC-e (NotaFiscal.Status) e a cor do selo. */
+export const STATUS_NOTA = {
+  PENDENTE: { nome: "Pendente", classe: "text-bg-warning" },
+  PROCESSANDO: { nome: "Processando", classe: "text-bg-warning" },
+  AUTORIZADA: { nome: "Autorizada", classe: "text-bg-success" },
+  REJEITADA: { nome: "Rejeitada", classe: "text-bg-danger" },
+  ERRO_COMUNICACAO: { nome: "Falha de comunicação", classe: "text-bg-danger" },
+  CANCELADA: { nome: "Cancelada", classe: "text-bg-secondary" },
+  DESCARTADA: { nome: "Descartada", classe: "text-bg-dark border border-secondary" },
+};
+
+/** Nome e cor de um status de nota; status desconhecido não derruba a tela. */
+export const statusNota = (codigo) => STATUS_NOTA[codigo] ?? { nome: codigo, classe: "text-bg-secondary" };

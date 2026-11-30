@@ -7,15 +7,21 @@ import CampoDinheiro from "../components/CampoDinheiro";
 import { Carregando, ErroCarregamento } from "../components/Estado";
 import { FORMAS, NOME_FORMA } from "../constantes";
 import { useApi } from "../hooks/useApi";
-import { centavosParaTexto, formatarCentavos, formatarDataHora } from "../utils/formatacao";
+import { useAuth } from "../hooks/useAuth";
+import { centavosParaTexto, formatarCentavos, paraCentavos } from "../utils/formatacao";
 import {
+  DESCONTO_PERCENTUAL,
+  DESCONTO_VALOR,
   MODO_CAIXA,
   MODO_UNIDADE,
   adicionarAoCarrinho,
   alterarQuantidade,
+  calcularDesconto,
   corpoDaVenda,
+  descontoInvalido,
   faltaPagar,
   montarPagamento,
+  paraPercentual,
   pareceCodigoDeBarras,
   produtosSemEstoque,
   subtotalDoItem,
@@ -26,6 +32,29 @@ import {
   unidadesDoItem,
 } from "../utils/pdv";
 import { gerarUid } from "../utils/uid";
+
+/** Atalhos do PDV (teclas de função não conflitam com a digitação nos campos). */
+const ATALHOS = [
+  { tecla: "F2", acao: "Produto" },
+  { tecla: "F3", acao: "Quantidade" },
+  { tecla: "F4", acao: "Valor" },
+  { tecla: "F6", acao: "Dinheiro" },
+  { tecla: "F7", acao: "PIX" },
+  { tecla: "F8", acao: "Débito" },
+  { tecla: "F9", acao: "Crédito" },
+  { tecla: "F10", acao: "Finalizar" },
+  { tecla: "Esc", acao: "Limpar busca" },
+];
+const FORMA_POR_TECLA = { F6: "DINHEIRO", F7: "PIX", F8: "DEBITO", F9: "CREDITO" };
+
+/** Foca (e seleciona o texto de) um campo pelo seletor; devolve se achou. */
+function focar(seletor) {
+  const elemento = document.querySelector(seletor);
+  if (!elemento) return false;
+  elemento.focus();
+  elemento.select?.();
+  return true;
+}
 
 async function carregarCaixaAtual() {
   try {
@@ -38,8 +67,7 @@ async function carregarCaixaAtual() {
 
 // --- Busca de produtos ---------------------------------------------------------
 
-function BuscaProdutos({ aoAdicionar }) {
-  const [termo, setTermo] = useState("");
+function BuscaProdutos({ termo, setTermo, aoAdicionar, ultimaVenda }) {
   const [resultado, setResultado] = useState({ termo: "", itens: [], erro: "" });
   const [aviso, setAviso] = useState("");
   const campo = useRef(null);
@@ -114,7 +142,13 @@ function BuscaProdutos({ aoAdicionar }) {
         onKeyDown={aoTeclar}
       />
       <div className="form-text" aria-live="polite">
-        {buscando ? "Buscando..." : aviso || "Enter adiciona 1 unidade quando houver um único resultado."}
+        {buscando ? (
+          "Buscando..."
+        ) : ultimaVenda ? (
+          <span className="texto-sucesso">{ultimaVenda}</span>
+        ) : (
+          aviso || "Enter adiciona 1 unidade quando houver um único resultado."
+        )}
       </div>
 
       {mostrarResultados && (
@@ -209,9 +243,8 @@ function Carrinho({ carrinho, aoAlterar }) {
 
 // --- Pagamento -------------------------------------------------------------------------
 
-function Pagamento({ total, pagamentos, aoAdicionar, aoRemover }) {
+function Pagamento({ subtotal, descontoCentavos, total, pagamentos, forma, setForma, aoAdicionar, aoRemover }) {
   const falta = faltaPagar(total, pagamentos);
-  const [forma, setForma] = useState("PIX");
   const [valor, setValor] = useState({ texto: "", centavos: null });
   const [recebido, setRecebido] = useState({ texto: "", centavos: null });
   const [erro, setErro] = useState("");
@@ -242,6 +275,18 @@ function Pagamento({ total, pagamentos, aoAdicionar, aoRemover }) {
           <span>Total</span>
           <strong>{formatarCentavos(total)}</strong>
         </div>
+        {descontoCentavos > 0 && (
+          <>
+            <div className="linha-secundaria">
+              <span>Subtotal</span>
+              <span>{formatarCentavos(subtotal)}</span>
+            </div>
+            <div className="linha-secundaria desconto">
+              <span>Desconto</span>
+              <span>− {formatarCentavos(descontoCentavos)}</span>
+            </div>
+          </>
+        )}
         <div>
           <span>Pago</span>
           <strong>{formatarCentavos(totalPago(pagamentos))}</strong>
@@ -337,52 +382,194 @@ function Pagamento({ total, pagamentos, aoAdicionar, aoRemover }) {
   );
 }
 
-// --- Comprovante -------------------------------------------------------------------------
+// --- Página ---------------------------------------------------------------------------
 
-function Comprovante({ venda, repetida, aoNovaVenda }) {
-  return (
-    <section className="painel-cartao painel-destaque comprovante">
-      <span className="eyebrow">VENDA #{venda.id} {repetida ? "JÁ REGISTRADA" : "FINALIZADA"}</span>
-      <h2>{formatarCentavos(venda.total_centavos)}</h2>
-      {venda.troco_centavos > 0 && <p className="troco-destaque">Troco: {formatarCentavos(venda.troco_centavos)}</p>}
-      <p className="text-secondary small">
-        {formatarDataHora(venda.realizada_em)} · {venda.atendente.nome}
-      </p>
-      {repetida && (
-        <div className="alert alert-warning py-2">
-          Esta operação já tinha sido registrada (reenvio). Nenhuma venda duplicada foi criada.
-        </div>
-      )}
-      <ul className="lista-simples">
-        {venda.itens.map((item) => (
-          <li key={item.id}>
-            <div>
-              <strong>{item.produto_nome}</strong>
-              <span>
-                {item.quantidade} {item.modo_venda === MODO_CAIXA ? `caixa(s) de ${item.unidades_por_caixa_snapshot}` : "un."}
-              </span>
-            </div>
-            <small>{formatarCentavos(item.subtotal_centavos)}</small>
-          </li>
-        ))}
-      </ul>
-      <ul className="lista-pagamentos">
-        {venda.pagamentos.map((p, i) => (
-          <li key={`${p.forma}-${i}`}>
-            <span>
-              <strong>{NOME_FORMA[p.forma]}</strong> {formatarCentavos(p.valor_aplicado_centavos)}
+// --- Desconto (autorizado por administrador) ------------------------------------------------
+
+function Desconto({ subtotal, desconto, bloqueado, aoAplicar, aoRemover }) {
+  const { ehAdmin } = useAuth();
+  const [aberto, setAberto] = useState(false);
+  const [tipo, setTipo] = useState(DESCONTO_VALOR);
+  const [valor, setValor] = useState("");
+  const [motivo, setMotivo] = useState("");
+  const [admin, setAdmin] = useState({ username: "", senha: "" });
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  const convertido = tipo === DESCONTO_PERCENTUAL ? paraPercentual(valor) : paraCentavos(valor);
+  const previa = convertido ? calcularDesconto(subtotal, { tipo, valor: convertido }) : 0;
+
+  function fechar() {
+    setAberto(false);
+    setValor("");
+    setMotivo("");
+    setAdmin({ username: "", senha: "" });
+    setErro("");
+  }
+
+  async function autorizar(evento) {
+    evento.preventDefault();
+    if (!convertido || convertido <= 0) {
+      setErro(tipo === DESCONTO_PERCENTUAL ? "Informe um percentual entre 0 e 100 (ex.: 10 ou 7,5)." : "Informe um valor válido.");
+      return;
+    }
+    const problema = descontoInvalido(subtotal, { tipo, valor: convertido });
+    if (problema) return setErro(problema);
+    if (!motivo.trim()) return setErro("Informe o motivo do desconto.");
+    if (!ehAdmin && (!admin.username.trim() || !admin.senha)) return setErro("Informe usuário e senha de um administrador.");
+
+    setEnviando(true);
+    setErro("");
+    try {
+      const corpo = { tipo, valor: convertido, motivo: motivo.trim() };
+      if (!ehAdmin) Object.assign(corpo, { autorizador_username: admin.username.trim(), autorizador_senha: admin.senha });
+      const { data } = await api.post("/vendas/autorizar-desconto/", corpo);
+      aoAplicar({ tipo, valor: convertido, motivo: corpo.motivo, autorizacao: data.autorizacao, autorizador: data.autorizador.nome });
+      fechar();
+    } catch (falha) {
+      setErro(mensagemDeErro(falha, "Não foi possível autorizar o desconto."));
+      setAdmin((atual) => ({ ...atual, senha: "" })); // senha errada não fica no campo
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  if (desconto) {
+    return (
+      <section className="painel-cartao desconto-aplicado">
+        <div className="d-flex justify-content-between align-items-start gap-2">
+          <div className="small">
+            <strong>
+              Desconto {desconto.tipo === DESCONTO_PERCENTUAL ? `de ${(desconto.valor / 100).toLocaleString("pt-BR")}%` : ""}
+            </strong>
+            <span className="d-block text-secondary">
+              {desconto.motivo} · autorizado por {desconto.autorizador}
             </span>
-          </li>
-        ))}
-      </ul>
-      <button type="button" className="btn btn-primary w-100" onClick={aoNovaVenda} autoFocus>
-        Nova venda
+          </div>
+          <button type="button" className="btn btn-sm btn-link texto-alerta p-0" onClick={aoRemover}>
+            Remover
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (!aberto) {
+    return (
+      <button
+        type="button"
+        className="btn btn-sm btn-outline-secondary w-100"
+        disabled={bloqueado}
+        title={bloqueado ? "Remova os pagamentos lançados para dar desconto." : undefined}
+        onClick={() => setAberto(true)}
+      >
+        Desconto (requer administrador)
       </button>
+    );
+  }
+
+  return (
+    <section className="painel-cartao">
+      <form onSubmit={autorizar} noValidate autoComplete="off">
+        <h3 className="subtitulo mt-0">Desconto na venda</h3>
+        <div className="btn-group btn-group-sm w-100 mb-2" role="group" aria-label="Tipo de desconto">
+          {[
+            [DESCONTO_VALOR, "Em R$"],
+            [DESCONTO_PERCENTUAL, "Em %"],
+          ].map(([valorTipo, rotulo]) => (
+            <button
+              key={valorTipo}
+              type="button"
+              className={`btn ${tipo === valorTipo ? "btn-primary" : "btn-outline-secondary"}`}
+              aria-pressed={tipo === valorTipo}
+              onClick={() => {
+                setTipo(valorTipo);
+                setValor("");
+                setErro("");
+              }}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+        <div className="mb-2">
+          <label htmlFor="desconto-valor" className="form-label">
+            {tipo === DESCONTO_PERCENTUAL ? "Percentual" : "Valor"}
+          </label>
+          <div className="input-group">
+            {tipo === DESCONTO_VALOR && <span className="input-group-text">R$</span>}
+            <input
+              id="desconto-valor"
+              className="form-control"
+              inputMode="decimal"
+              placeholder={tipo === DESCONTO_PERCENTUAL ? "10" : "0,00"}
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
+              autoFocus
+            />
+            {tipo === DESCONTO_PERCENTUAL && <span className="input-group-text">%</span>}
+          </div>
+          {previa > 0 && previa < subtotal && (
+            <div className="form-text">
+              − {formatarCentavos(previa)} · novo total {formatarCentavos(subtotal - previa)}
+            </div>
+          )}
+        </div>
+        <div className="mb-2">
+          <label htmlFor="desconto-motivo" className="form-label">
+            Motivo
+          </label>
+          <input
+            id="desconto-motivo"
+            className="form-control"
+            maxLength={255}
+            placeholder="Ex.: cliente fiel"
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+          />
+        </div>
+        {!ehAdmin && (
+          <div className="campos-lado-a-lado">
+            <div className="mb-2">
+              <label htmlFor="desconto-admin" className="form-label">
+                Usuário do admin
+              </label>
+              <input
+                id="desconto-admin"
+                className="form-control"
+                autoComplete="off"
+                value={admin.username}
+                onChange={(e) => setAdmin((atual) => ({ ...atual, username: e.target.value }))}
+              />
+            </div>
+            <div className="mb-2">
+              <label htmlFor="desconto-senha" className="form-label">
+                Senha do admin
+              </label>
+              <input
+                id="desconto-senha"
+                type="password"
+                className="form-control"
+                autoComplete="new-password"
+                value={admin.senha}
+                onChange={(e) => setAdmin((atual) => ({ ...atual, senha: e.target.value }))}
+              />
+            </div>
+          </div>
+        )}
+        {erro && <div className="alert alert-danger py-2 small">{erro}</div>}
+        <div className="d-flex gap-2">
+          <button type="submit" className="btn btn-sm btn-primary" disabled={enviando}>
+            {enviando ? "Autorizando..." : "Autorizar desconto"}
+          </button>
+          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={fechar} disabled={enviando}>
+            Cancelar
+          </button>
+        </div>
+      </form>
     </section>
   );
 }
-
-// --- Página ---------------------------------------------------------------------------
 
 export default function Pdv() {
   const caixa = useApi(carregarCaixaAtual);
@@ -390,15 +577,25 @@ export default function Pdv() {
   const [pagamentos, setPagamentos] = useState([]);
   const [finalizando, setFinalizando] = useState(false);
   const [erro, setErro] = useState({ mensagem: "", detalhes: [] });
-  const [concluida, setConcluida] = useState(null);
+  const [termo, setTermo] = useState("");
+  const [forma, setForma] = useState("PIX");
+  // { tipo, valor, motivo, autorizacao, autorizador } — a autorização vem do servidor (senha do admin conferida lá).
+  const [desconto, setDesconto] = useState(null);
+  // Confirmação curta da venda anterior ("Venda #12 registrada · troco R$ 5,00"); some no próximo produto.
+  const [ultimaVenda, setUltimaVenda] = useState("");
   // Um UUID por tentativa de finalização: reenviar a MESMA tentativa (ex.: queda de rede)
   // reaproveita o UUID e o servidor não duplica a venda. Mudou carrinho/pagamento → nova tentativa.
   const operacaoUid = useRef(null);
 
-  const total = totalDoCarrinho(carrinho);
+  const subtotal = totalDoCarrinho(carrinho);
+  // Se o carrinho mudar e o desconto deixar de caber (ex.: em R$ maior que o novo subtotal), ele não é aplicado.
+  const problemaDesconto = carrinho.length > 0 ? descontoInvalido(subtotal, desconto) : "";
+  const descontoCentavos = desconto && !problemaDesconto ? calcularDesconto(subtotal, desconto) : 0;
+  const total = subtotal - descontoCentavos;
   const falta = faltaPagar(total, pagamentos);
   const semEstoque = produtosSemEstoque(carrinho).length > 0;
-  const podeFinalizar = carrinho.length > 0 && pagamentos.length > 0 && falta === 0 && !finalizando;
+  const podeFinalizar =
+    carrinho.length > 0 && pagamentos.length > 0 && falta === 0 && !problemaDesconto && !finalizando;
 
   function mudou() {
     operacaoUid.current = null;
@@ -409,8 +606,11 @@ export default function Pdv() {
     operacaoUid.current = null;
     setCarrinho([]);
     setPagamentos([]);
-    setConcluida(null);
+    setTermo("");
+    setForma("PIX");
+    setDesconto(null);
     setErro({ mensagem: "", detalhes: [] });
+    focar("#busca-produto");
   }
 
   async function finalizar() {
@@ -419,9 +619,11 @@ export default function Pdv() {
     setFinalizando(true);
     setErro({ mensagem: "", detalhes: [] });
     try {
-      const resposta = await api.post("/vendas/", corpoDaVenda(operacaoUid.current, carrinho, pagamentos));
-      setConcluida({ venda: resposta.data, repetida: resposta.status === 200 });
-      operacaoUid.current = null;
+      const { data: venda, status } = await api.post("/vendas/", corpoDaVenda(operacaoUid.current, carrinho, pagamentos, desconto));
+      // Finalizou, acabou: volta direto para uma venda nova (a NFC-e segue sozinha para a aba Notas fiscais).
+      const troco = venda.troco_centavos > 0 ? ` · troco ${formatarCentavos(venda.troco_centavos)}` : "";
+      setUltimaVenda(`Venda #${venda.id} ${status === 200 ? "já estava registrada" : "registrada"}${troco}.`);
+      novaVenda();
     } catch (falha) {
       const semResposta = !falha.response;
       setErro({
@@ -431,14 +633,43 @@ export default function Pdv() {
         detalhes: [].concat(falha.response?.data?.erros?.itens || [], falha.response?.data?.erros?.pagamentos || []),
       });
       if (codigoDeErro(falha) === "caixa_nao_aberto") caixa.recarregar();
+      // Autorização vencida (15 min) ou recusada: o desconto sai e precisa ser autorizado de novo.
+      if (codigoDeErro(falha)?.startsWith("autorizacao_desconto")) setDesconto(null);
     } finally {
       setFinalizando(false);
     }
   }
 
+  // Atalhos de teclado (reinscritos a cada render para usar o estado atual; só mexem em foco e estado).
+  useEffect(() => {
+    function aoTeclar(evento) {
+      const tecla = evento.key === "Escape" ? "Esc" : evento.key;
+      if (tecla === "F2") focar("#busca-produto");
+      else if (tecla === "F3") focar(".lista-carrinho li:last-child input");
+      else if (tecla === "F4") focar("#pag-valor");
+      else if (FORMA_POR_TECLA[tecla]) {
+        setForma(FORMA_POR_TECLA[tecla]);
+        setTimeout(() => focar("#pag-valor"), 0); // depois do render da forma escolhida
+      } else if (tecla === "F10") finalizar();
+      else if (tecla === "Esc") {
+        setTermo("");
+        focar("#busca-produto");
+      } else return;
+      evento.preventDefault(); // impede as ações padrão do navegador (F3 buscar, F10 menu...)
+    }
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  });
+
+  // Pagamento quitado: o foco vai para "Finalizar", e um Enter fecha a venda.
+  const quitado = carrinho.length > 0 && pagamentos.length > 0 && falta === 0;
+  useEffect(() => {
+    if (quitado) focar("#btn-finalizar");
+  }, [quitado]);
+
   if (caixa.carregando && caixa.dados === null && !caixa.erro) return <Carregando texto="Verificando o caixa..." />;
   if (caixa.erro && caixa.dados === null) return <ErroCarregamento mensagem={caixa.erro} aoTentarDeNovo={caixa.recarregar} />;
-  if (!caixa.dados && !concluida) {
+  if (!caixa.dados) {
     return (
       <section className="estado-vazio">
         <span className="eyebrow erro">CAIXA FECHADO</span>
@@ -450,14 +681,17 @@ export default function Pdv() {
       </section>
     );
   }
-  if (concluida) return <Comprovante venda={concluida.venda} repetida={concluida.repetida} aoNovaVenda={novaVenda} />;
 
   return (
     <div className="pagina-grade pdv">
       <div className="area-principal">
         <BuscaProdutos
+          termo={termo}
+          setTermo={setTermo}
+          ultimaVenda={ultimaVenda}
           aoAdicionar={(produto, modo) => {
             setCarrinho((atual) => adicionarAoCarrinho(atual, produto, modo));
+            setUltimaVenda("");
             mudou();
           }}
         />
@@ -468,12 +702,23 @@ export default function Pdv() {
             mudou();
           }}
         />
+        <p className="atalhos-pdv" aria-label="Atalhos de teclado">
+          {ATALHOS.map((a) => (
+            <span key={a.tecla}>
+              <kbd>{a.tecla}</kbd> {a.acao}
+            </span>
+          ))}
+        </p>
       </div>
 
       <aside className="area-lateral">
         <Pagamento
+          subtotal={subtotal}
+          descontoCentavos={descontoCentavos}
           total={total}
           pagamentos={pagamentos}
+          forma={forma}
+          setForma={setForma}
           aoAdicionar={(pagamento) => {
             setPagamentos((atual) => [...atual, pagamento]);
             mudou();
@@ -483,6 +728,23 @@ export default function Pdv() {
             mudou();
           }}
         />
+
+        {carrinho.length > 0 && (
+          <Desconto
+            subtotal={subtotal}
+            desconto={desconto}
+            bloqueado={pagamentos.length > 0}
+            aoAplicar={(novo) => {
+              setDesconto(novo);
+              mudou();
+            }}
+            aoRemover={() => {
+              setDesconto(null);
+              mudou();
+            }}
+          />
+        )}
+        {problemaDesconto && <div className="alert alert-warning py-2 small">{problemaDesconto} Remova o desconto.</div>}
 
         <section className="painel-cartao">
           {trocoTotal(pagamentos) > 0 && falta === 0 && (
@@ -505,8 +767,14 @@ export default function Pdv() {
               )}
             </div>
           )}
-          <button type="button" className="btn btn-primary btn-lg w-100" disabled={!podeFinalizar} onClick={finalizar}>
-            {finalizando ? "Finalizando..." : "Finalizar venda"}
+          <button
+            id="btn-finalizar"
+            type="button"
+            className="btn btn-primary btn-lg w-100"
+            disabled={!podeFinalizar}
+            onClick={finalizar}
+          >
+            {finalizando ? "Finalizando..." : "Finalizar venda (F10)"}
           </button>
           {!podeFinalizar && !finalizando && (
             <p className="form-text text-center mb-0">

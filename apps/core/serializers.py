@@ -19,6 +19,7 @@ RESPOSTAS_ERRO = {
     404: ErroSerializer,
     409: ErroSerializer,
     429: ErroSerializer,
+    502: ErroSerializer,
 }
 
 

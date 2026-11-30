@@ -39,6 +39,14 @@ class AutorizacaoNegadaError(RegraNegocioError):
     codigo_padrao = "autorizacao_negada"
 
 
+class ServicoExternoError(RegraNegocioError):
+    """Serviço externo (ex.: Focus NFe) indisponível ou mal configurado (HTTP 502).
+    A mensagem vai para o usuário: nunca inclua token, URL com credencial ou corpo bruto."""
+
+    status_code = status.HTTP_502_BAD_GATEWAY
+    codigo_padrao = "servico_externo_indisponivel"
+
+
 MENSAGENS_PADRAO = {
     "not_authenticated": "Autenticação necessária.",
     "authentication_failed": "Credenciais inválidas.",

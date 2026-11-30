@@ -6,6 +6,7 @@ import Caixa from "./pages/Caixa";
 import Estoque from "./pages/Estoque";
 import Login from "./pages/Login";
 import NaoEncontrada from "./pages/NaoEncontrada";
+import NotasFiscais from "./pages/NotasFiscais";
 import Painel from "./pages/Painel";
 import Pdv from "./pages/Pdv";
 import Produtos from "./pages/Produtos";
@@ -21,6 +22,7 @@ const TELAS = {
   "/estoque": <Estoque />,
   "/caixa": <Caixa />,
   "/vendas": <Vendas />,
+  "/notas-fiscais": <NotasFiscais />,
   "/relatorios": <Relatorios />,
   "/usuarios": <Usuarios />,
 };

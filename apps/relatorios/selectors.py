@@ -80,7 +80,12 @@ def relatorio_vendas(*, data_inicio, data_fim, caixa=None, atendente=None, produ
     finalizadas = base.filter(status=Venda.Status.FINALIZADA)
     canceladas = base.filter(status=Venda.Status.CANCELADA)
 
-    soma_finalizadas = finalizadas.aggregate(quantidade=Count("id"), total=Sum("total_centavos"))
+    soma_finalizadas = finalizadas.aggregate(
+        quantidade=Count("id"),
+        total=Sum("total_centavos"),
+        descontos=Sum("desconto_centavos"),
+        com_desconto=Count("id", filter=Q(desconto_centavos__gt=0)),
+    )
     soma_canceladas = canceladas.aggregate(quantidade=Count("id"), total=Sum("total_centavos"))
     quantidade = soma_finalizadas["quantidade"]
     total = soma_finalizadas["total"] or 0
@@ -140,6 +145,8 @@ def relatorio_vendas(*, data_inicio, data_fim, caixa=None, atendente=None, produ
             "ticket_medio_centavos": total // quantidade if quantidade else 0,
             "vendas_canceladas": soma_canceladas["quantidade"],
             "canceladas_total_centavos": soma_canceladas["total"] or 0,
+            "vendas_com_desconto": soma_finalizadas["com_desconto"],
+            "descontos_centavos": soma_finalizadas["descontos"] or 0,
         },
         "por_forma": por_forma,
         "por_produto": por_produto,

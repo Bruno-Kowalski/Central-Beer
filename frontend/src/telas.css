@@ -346,10 +346,6 @@
   margin: 4px 0 12px;
 }
 
-.comprovante h2 {
-  font-size: 34px;
-  color: #f5b82e;
-}
 
 /* --- Responsivo ------------------------------------------------------------ */
 @media (max-width: 1200px) {
@@ -512,4 +508,92 @@
   .barra-filtros > div {
     flex-basis: 100%;
   }
+}
+
+/* --- Nota fiscal (etapa 10) -------------------------------------------------- */
+.nota-fiscal {
+  margin-top: 18px;
+  padding-top: 4px;
+  border-top: 1px solid #262626;
+}
+
+.chave-acesso {
+  font-family: "Courier New", monospace;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  color: #f5f2e9;
+  word-break: break-word;
+}
+
+.abas-notas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.abas-notas .contador {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.abas-notas .contador-alerta {
+  background: #f87171;
+  color: #0b0b0b;
+  font-weight: 700;
+}
+
+.chave-curta {
+  font-size: 10px;
+  color: #999;
+  max-width: 220px;
+}
+
+/* --- Atalhos do PDV ------------------------------------------------------------ */
+.atalhos-pdv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  color: #999;
+  font-size: 11px;
+}
+
+.atalhos-pdv kbd {
+  display: inline-block;
+  min-width: 26px;
+  padding: 1px 5px;
+  border: 1px solid #3a3a3a;
+  border-radius: 4px;
+  background: #232323;
+  color: #f5b82e;
+  font-family: Arial, sans-serif;
+  font-size: 10px;
+  text-align: center;
+}
+
+/* Sem teclas de função em telas de toque: a legenda some. */
+@media (max-width: 900px) {
+  .atalhos-pdv {
+    display: none;
+  }
+}
+
+/* --- Desconto no PDV ----------------------------------------------------------- */
+.totais-venda .linha-secundaria span {
+  font-size: 12px;
+  color: #999;
+}
+
+.totais-venda .linha-secundaria.desconto span {
+  color: #4ade80;
+}
+
+.desconto-aplicado {
+  border-color: #2f5a3a;
 }

@@ -38,6 +38,14 @@ class ProdutoSerializer(serializers.ModelSerializer):
     preco_unitario_centavos = serializers.IntegerField(
         min_value=0, help_text="Preço de uma unidade, em centavos (ex.: 4750 = R$ 47,50)."
     )
+    ncm = serializers.RegexField(
+        r"^\s*(\d{8}|\d{4}\.\d{2}\.\d{2})?\s*$",
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="NCM com 8 dígitos (aceita 2203.00.00). Necessário para emitir NFC-e.",
+        error_messages={"invalid": "Informe o NCM com 8 dígitos (ex.: 22030000)."},
+    )
     unidades_por_caixa = serializers.IntegerField(min_value=1, required=False, default=1)
     estoque_minimo_unidades = serializers.IntegerField(min_value=0, required=False, default=0)
     estoque_atual_unidades = serializers.IntegerField(
@@ -56,6 +64,7 @@ class ProdutoSerializer(serializers.ModelSerializer):
             "nome",
             "marca",
             "apresentacao",
+            "ncm",
             "preco_unitario_centavos",
             "unidades_por_caixa",
             "estoque_atual_unidades",

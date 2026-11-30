@@ -5,7 +5,8 @@ Ordem de bloqueio (evita deadlock): caixa → venda → produtos (por id).
 
 from collections import Counter
 
-from django.contrib.auth import authenticate
+from django.contrib.auth import authenticate, get_user_model
+from django.core import signing
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -17,6 +18,7 @@ from apps.core.exceptions import AutorizacaoNegadaError, ConflitoError, RegraNeg
 from apps.core.permissions import eh_administrador
 from apps.estoque.models import MovimentacaoEstoque
 from apps.estoque.services import aplicar_movimentacao
+from apps.integracoes import services as integracoes_services
 from apps.produtos.models import Produto
 
 from .models import ItemVenda, Pagamento, Venda
@@ -27,6 +29,76 @@ TipoEstoque = MovimentacaoEstoque.Tipo
 def _erro(mensagem, codigo, campo=None, detalhes=None):
     erros = {campo: detalhes or [mensagem]} if campo else {}
     return RegraNegocioError(mensagem, codigo=codigo, erros=erros)
+
+
+# ---------------------------------------------------------------------------
+# Desconto (autorizado por administrador)
+# ---------------------------------------------------------------------------
+
+SALT_DESCONTO = "centralbeer.vendas.desconto"
+VALIDADE_AUTORIZACAO_DESCONTO = 15 * 60  # segundos
+TIPO_VALOR, TIPO_PERCENTUAL = "VALOR", "PERCENTUAL"
+# VALOR em centavos; PERCENTUAL em centésimos de ponto percentual (1000 = 10,00%).
+PERCENTUAL_MAXIMO = 10000
+
+
+def calcular_desconto(subtotal, tipo, valor):
+    """Desconto em centavos sobre o subtotal (percentual arredondado ao centavo mais próximo)."""
+    if tipo == TIPO_PERCENTUAL:
+        return (subtotal * valor + PERCENTUAL_MAXIMO // 2) // PERCENTUAL_MAXIMO
+    return valor
+
+
+def _normalizar_desconto(tipo, valor, motivo):
+    motivo = (motivo or "").strip()
+    if tipo not in (TIPO_VALOR, TIPO_PERCENTUAL):
+        raise _erro("Tipo de desconto inválido.", "desconto_invalido", "desconto")
+    if isinstance(valor, bool) or not isinstance(valor, int) or valor <= 0:
+        raise _erro("Informe um desconto maior que zero.", "desconto_invalido", "desconto")
+    if tipo == TIPO_PERCENTUAL and valor >= PERCENTUAL_MAXIMO:
+        raise _erro("O desconto percentual precisa ser menor que 100%.", "desconto_invalido", "desconto")
+    if not motivo:
+        raise _erro("Informe o motivo do desconto.", "motivo_desconto_obrigatorio", "motivo")
+    return tipo, valor, motivo[:255]
+
+
+def autorizar_desconto(*, usuario, tipo, valor, motivo, autorizador_username=None, autorizador_senha=None):
+    """Confere a senha do administrador UMA vez e devolve uma autorização assinada
+    (válida por 15 min, só para este atendente e este desconto). Assim a senha não
+    viaja de novo na finalização. Administrador logado autoriza o próprio desconto."""
+    tipo, valor, motivo = _normalizar_desconto(tipo, valor, motivo)
+    autorizador = _resolver_autorizador(usuario, autorizador_username, autorizador_senha)
+    dados = {"u": usuario.pk, "a": autorizador.pk, "t": tipo, "v": valor, "m": motivo}
+    return signing.dumps(dados, salt=SALT_DESCONTO), autorizador
+
+
+def _conferir_autorizacao_desconto(usuario, desconto):
+    """Valida a autorização enviada na finalização. Qualquer mudança no desconto depois
+    de autorizado (tipo, valor ou motivo) invalida a assinatura."""
+    tipo, valor, motivo = _normalizar_desconto(desconto.get("tipo"), desconto.get("valor"), desconto.get("motivo"))
+    try:
+        dados = signing.loads(desconto.get("autorizacao") or "", salt=SALT_DESCONTO,
+                              max_age=VALIDADE_AUTORIZACAO_DESCONTO)
+    except signing.SignatureExpired as erro:
+        raise AutorizacaoNegadaError(
+            "A autorização do desconto expirou (15 minutos). Peça a senha do administrador de novo.",
+            codigo="autorizacao_desconto_expirada",
+        ) from erro
+    except signing.BadSignature as erro:
+        raise AutorizacaoNegadaError("Autorização do desconto inválida.", codigo="autorizacao_desconto_invalida") from erro
+    if not isinstance(dados, dict) or {k: dados.get(k) for k in ("u", "t", "v", "m")} != {
+        "u": usuario.pk, "t": tipo, "v": valor, "m": motivo
+    }:
+        raise AutorizacaoNegadaError(
+            "O desconto mudou depois de autorizado. Peça a autorização do administrador de novo.",
+            codigo="autorizacao_desconto_invalida",
+        )
+    autorizador = get_user_model().objects.filter(pk=dados.get("a")).first()
+    if autorizador is None or not eh_administrador(autorizador):
+        raise AutorizacaoNegadaError(
+            "O administrador que autorizou o desconto não está mais ativo.", codigo="autorizacao_desconto_invalida"
+        )
+    return autorizador, tipo, valor, motivo
 
 
 # ---------------------------------------------------------------------------
@@ -144,7 +216,7 @@ def _venda_existente(operacao_uid, usuario):
     return venda
 
 
-def finalizar_venda(*, usuario, operacao_uid, itens, pagamentos):
+def finalizar_venda(*, usuario, operacao_uid, itens, pagamentos, desconto=None):
     """Registra uma venda numa única transação: venda, itens, pagamentos e
     baixas de estoque. Qualquer erro desfaz tudo.
 
@@ -164,6 +236,12 @@ def finalizar_venda(*, usuario, operacao_uid, itens, pagamentos):
     if not itens:
         raise _erro("A venda precisa ter ao menos um item.", "venda_sem_itens", "itens")
     _validar_pagamentos(pagamentos)
+    if desconto:
+        autorizador_desconto, tipo_desconto, valor_desconto, motivo_desconto = _conferir_autorizacao_desconto(
+            usuario, desconto
+        )
+    else:
+        autorizador_desconto = motivo_desconto = None
 
     try:
         with transaction.atomic():
@@ -172,9 +250,15 @@ def finalizar_venda(*, usuario, operacao_uid, itens, pagamentos):
             montados = _montar_itens(itens, produtos)
             _validar_estoque(montados)
 
-            total = sum(item["subtotal_centavos"] for item in montados)  # sempre recalculado no servidor
-            if total <= 0:
+            subtotal = sum(item["subtotal_centavos"] for item in montados)  # sempre recalculado no servidor
+            if subtotal <= 0:
                 raise _erro("O total da venda deve ser maior que zero.", "total_invalido", "itens")
+            desconto_centavos = calcular_desconto(subtotal, tipo_desconto, valor_desconto) if desconto else 0
+            if desconto and desconto_centavos <= 0:
+                raise _erro("O desconto arredondado ficou em R$ 0,00.", "desconto_invalido", "desconto")
+            if desconto_centavos >= subtotal:
+                raise _erro("O desconto não pode zerar a venda.", "desconto_invalido", "desconto")
+            total = subtotal - desconto_centavos
             pagamentos_montados = _montar_pagamentos(pagamentos, total)
 
             venda = Venda.objects.create(
@@ -183,6 +267,10 @@ def finalizar_venda(*, usuario, operacao_uid, itens, pagamentos):
                 operacao_uid=operacao_uid,
                 realizada_em=timezone.now(),
                 status=Venda.Status.FINALIZADA,
+                subtotal_centavos=subtotal,
+                desconto_centavos=desconto_centavos,
+                autorizador_desconto=autorizador_desconto,
+                motivo_desconto=motivo_desconto,
                 total_centavos=total,
             )
             ItemVenda.objects.bulk_create([ItemVenda(venda=venda, **item) for item in montados])
@@ -197,6 +285,8 @@ def finalizar_venda(*, usuario, operacao_uid, itens, pagamentos):
                     motivo=f"Venda #{venda.pk}",
                     venda=venda,
                 )
+            # A NFC-e nasce com a venda (pendente); a view a transmite logo após o commit.
+            integracoes_services.preparar_nfce(venda, usuario=usuario)
     except IntegrityError:
         # Corrida: duas requisições com o mesmo operacao_uid ao mesmo tempo.
         existente = _venda_existente(operacao_uid, usuario)
@@ -267,6 +357,12 @@ def cancelar_venda(*, venda_id, usuario, motivo, autorizador_username=None, auto
             "Dinheiro insuficiente no caixa para devolver o valor desta venda.",
             codigo="dinheiro_insuficiente",
         )
+
+    # Decisão do usuário: a NFC-e autorizada é cancelada primeiro; se a Focus recusar
+    # (prazo de 30 min, indisponibilidade), o erro reverte tudo e a venda não é cancelada.
+    integracoes_services.cancelar_nota_da_venda(
+        venda, justificativa=f"Cancelamento da venda #{venda.pk}: {motivo}"
+    )
 
     itens = list(venda.itens.all())
     produtos = {p.pk: p for p in Produto.objects.select_for_update().filter(

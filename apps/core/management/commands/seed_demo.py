@@ -19,6 +19,7 @@ from apps.caixa import services as caixa_services
 from apps.caixa.models import MovimentacaoCaixa
 from apps.caixa.selectors import caixa_aberto
 from apps.estoque import services as estoque_services
+from apps.integracoes import services as integracoes_services
 from apps.produtos.models import Categoria, Produto
 from apps.usuarios.models import Usuario
 from apps.vendas import services as vendas_services
@@ -46,6 +47,16 @@ PRODUTOS = [
     ("DEST-002", "7890000000116", "Vodka Tradicional", "Neve", "Garrafa 1 L", "Destilados", 4290, 6, 6, 4),
     ("ENER-001", "7890000000123", "Energético Lata", "Turbo", "Lata 250 ml", "Energéticos", 890, 24, 24, 48),
 ]
+
+# NCM (tabela TIPI) por categoria, necessário para emitir NFC-e.
+NCM_POR_CODIGO = {
+    "CERV-001": "22030000", "CERV-002": "22030000", "CERV-003": "22030000", "CERV-004": "22030000",
+    "REFRI-001": "22021000", "REFRI-002": "22021000",
+    "AGUA-001": "22011000", "AGUA-002": "22011000",
+    "SUCO-001": "20096900",
+    "DEST-001": "22084000", "DEST-002": "22086000",
+    "ENER-001": "22029900",
+}
 
 
 class Command(BaseCommand):
@@ -112,6 +123,7 @@ class Command(BaseCommand):
                 defaults={
                     "codigo_barras": barras, "nome": nome, "marca": marca, "apresentacao": apresentacao,
                     "categoria": categorias[categoria], "preco_unitario_centavos": preco,
+                    "ncm": NCM_POR_CODIGO.get(codigo, ""),
                     "unidades_por_caixa": por_caixa, "estoque_minimo_unidades": minimo,
                 },
             )
@@ -121,6 +133,9 @@ class Command(BaseCommand):
                 estoque_services.registrar_entrada(
                     produto_id=produto.id, usuario=admin, quantidade=entrada, motivo="Estoque inicial (demonstração)"
                 )
+            elif not produto.ncm and NCM_POR_CODIGO.get(codigo):
+                # Bancos criados antes do campo NCM: completa sem sobrescrever o que o admin já informou.
+                Produto.objects.filter(pk=produto.pk, ncm="").update(ncm=NCM_POR_CODIGO[codigo])
             produtos[codigo] = produto
         self.stdout.write(f"Categorias: {len(categorias)} | produtos novos: {novos} de {len(PRODUTOS)}")
         return produtos
@@ -137,6 +152,8 @@ class Command(BaseCommand):
             venda, _ = vendas_services.finalizar_venda(
                 usuario=atendente, operacao_uid=str(uuid.uuid4()), itens=itens, pagamentos=pagamentos
             )
+            # Mesmo fluxo do PDV: a NFC-e é enviada logo após a venda (falha a deixa pendente).
+            integracoes_services.transmitir_automaticamente(venda, usuario=atendente)
             return venda
 
         def item(codigo, quantidade, modo="UNIDADE"):

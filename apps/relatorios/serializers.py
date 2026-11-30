@@ -96,6 +96,8 @@ class _TotaisVendasSerializer(serializers.Serializer):
     ticket_medio_centavos = serializers.IntegerField()
     vendas_canceladas = serializers.IntegerField()
     canceladas_total_centavos = serializers.IntegerField()
+    vendas_com_desconto = serializers.IntegerField(help_text="Finalizadas com desconto autorizado.")
+    descontos_centavos = serializers.IntegerField(help_text="Soma dos descontos das vendas finalizadas.")
 
 
 class _VendaPorProdutoSerializer(serializers.Serializer):

@@ -19,6 +19,7 @@ CAMPOS_EDITAVEIS_PRODUTO = {
     "nome",
     "marca",
     "apresentacao",
+    "ncm",
     "preco_unitario_centavos",
     "unidades_por_caixa",
     "estoque_minimo_unidades",
@@ -87,6 +88,8 @@ def _normalizar(dados):
     if "codigo_barras" in dados:
         codigo = (dados["codigo_barras"] or "").strip()
         dados["codigo_barras"] = codigo or None  # vazio vira NULL (unicidade só quando informado)
+    if "ncm" in dados:
+        dados["ncm"] = "".join(c for c in (dados["ncm"] or "") if c.isdigit())  # aceita "2203.00.00"
     return dados
 
 

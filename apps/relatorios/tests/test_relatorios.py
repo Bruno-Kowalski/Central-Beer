@@ -145,6 +145,7 @@ class RelatorioVendasTests(BaseRelatorioTest):
         self.assertEqual(dados["totais"], {
             "vendas_finalizadas": 2, "total_centavos": 6400, "ticket_medio_centavos": 3200,
             "vendas_canceladas": 1, "canceladas_total_centavos": 900,
+            "vendas_com_desconto": 0, "descontos_centavos": 0,
         })
         self.assertEqual(dados["por_forma"], {"DINHEIRO": 1400, "PIX": 4000, "DEBITO": 0, "CREDITO": 1000})
         self.assertEqual([p["codigo_interno"] for p in dados["por_produto"]], ["CERV-001", "AGUA-001"])

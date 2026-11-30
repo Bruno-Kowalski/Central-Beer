@@ -10,7 +10,7 @@ import { formatarCentavos, formatarDataHora, hojeISO } from "../utils/formatacao
 /** Busca os indicadores em paralelo; cada um falha sozinho sem derrubar os outros. */
 async function carregarIndicadores() {
   const hoje = hojeISO();
-  const [produtos, vendasHoje, alertas, caixa] = await Promise.allSettled([
+  const [produtos, vendasHoje, alertas, caixa, notas] = await Promise.allSettled([
     api.get("/produtos/", { params: { ativo: true, page_size: 1 } }),
     api.get("/vendas/", { params: { data_inicio: hoje, data_fim: hoje, status: "FINALIZADA", page_size: 1 } }),
     api.get("/estoque/", { params: { abaixo_minimo: true, ativo: true, page_size: 5, ordering: "estoque_atual_unidades" } }),
@@ -18,11 +18,12 @@ async function carregarIndicadores() {
       caixa: data,
       resumo: (await api.get(`/caixas/${data.id}/resumo/`)).data,
     })),
+    api.get("/notas-fiscais/contagem/"),
   ]);
 
   const caixaFechado = caixa.status === "rejected" && caixa.reason?.response?.status === 404;
   const valor = (resultado) => (resultado.status === "fulfilled" ? resultado.value : null);
-  const falhas = [produtos, vendasHoje, alertas].filter((r) => r.status === "rejected").length +
+  const falhas = [produtos, vendasHoje, alertas, notas].filter((r) => r.status === "rejected").length +
     (caixa.status === "rejected" && !caixaFechado ? 1 : 0);
 
   return {
@@ -30,6 +31,7 @@ async function carregarIndicadores() {
     vendasHoje: valor(vendasHoje)?.data.count ?? null,
     alertas: valor(alertas)?.data ?? null,
     caixa: caixaFechado ? { fechado: true } : valor(caixa),
+    notasSemAutorizacao: valor(notas) ? valor(notas).data.pendentes + valor(notas).data.rejeitadas : 0,
     falhas,
   };
 }
@@ -82,6 +84,16 @@ export default function Painel() {
         </div>
 
         {erro && <ErroCarregamento mensagem={erro} aoTentarDeNovo={recarregar} />}
+        {dados?.notasSemAutorizacao > 0 && (
+          <div className="alert alert-warning py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>
+              {dados.notasSemAutorizacao} NFC-e ainda não autorizada(s) pela SEFAZ (pendentes ou rejeitadas).
+            </span>
+            <Link to="/notas-fiscais" className="btn btn-sm btn-outline-light">
+              Ver notas fiscais
+            </Link>
+          </div>
+        )}
         {dados?.falhas > 0 && (
           <div className="alert alert-warning py-2">Alguns indicadores não puderam ser carregados.</div>
         )}

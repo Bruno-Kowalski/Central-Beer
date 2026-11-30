@@ -56,6 +56,8 @@ class Produto(models.Model):
     apresentacao = models.CharField(
         "apresentação", max_length=100, blank=True, default="", db_column="APRESENTACAO"
     )
+    # Nomenclatura Comum do Mercosul (8 dígitos). Opcional no cadastro, obrigatório para emitir NFC-e.
+    ncm = models.CharField("NCM", max_length=8, blank=True, default="", db_column="NCM")
     preco_unitario_centavos = models.PositiveIntegerField(
         "preço unitário (centavos)", db_column="PRECO_UNITARIO_CENTAVOS"
     )
@@ -92,6 +94,9 @@ class Produto(models.Model):
             models.CheckConstraint(
                 condition=Q(estoque_minimo_unidades__gte=0),
                 name="ck_produto_estoque_minimo_nao_negativo",
+            ),
+            models.CheckConstraint(
+                condition=Q(ncm="") | Q(ncm__regex=r"^[0-9]{8}$"), name="ck_produto_ncm_8_digitos"
             ),
         ]
 
