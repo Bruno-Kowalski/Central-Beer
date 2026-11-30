@@ -28,3 +28,12 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Frontend (Node/Vite)
+node_modules/
+dist/
+dist-ssr/
+*.local
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json

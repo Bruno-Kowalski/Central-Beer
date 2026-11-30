@@ -76,7 +76,7 @@ curl "https://centralbeer-api.onrender.com/api/v1/produtos/?busca=pilsen&ativo=t
 
 **No Swagger:** execute `POST /api/v1/auth/login/`, copie o `access`, clique em **Authorize** e cole o token. O prefixo `Bearer` é adicionado automaticamente.
 
-A decisão e o trade-off do armazenamento do token no navegador estão no [ADR-004](../modelagem/arquitetura/decisoes/ADR-004-autenticacao-jwt.md).
+A decisão e o trade-off do armazenamento do token no navegador estão no [ADR-004](../decisoes-de-arquitetura.md#adr-004--autenticação-jwt-na-api-e-no-frontend).
 
 ---
 
@@ -123,7 +123,7 @@ A decisão e o trade-off do armazenamento do token no navegador estão no [ADR-0
 | `GET` | `/vendas/` | Todos | Resumo, sem itens. Filtros: `data_inicio`, `data_fim`, `status`, `caixa`, `atendente` |
 | `GET` | `/vendas/{id}/` | Todos | Com itens, pagamentos, desconto e NFC-e |
 | `POST` | `/vendas/` | Todos | Finaliza a venda (201). Repetir o mesmo `operacao_uid` devolve a venda já criada (200), sem duplicar. |
-| `POST` | `/vendas/autorizar-desconto/` | Todos | Confere a senha de um administrador e devolve uma autorização válida por 15 minutos ([ADR-008](../modelagem/arquitetura/decisoes/ADR-008-desconto-autorizado.md)) |
+| `POST` | `/vendas/autorizar-desconto/` | Todos | Confere a senha de um administrador e devolve uma autorização válida por 15 minutos ([ADR-008](../decisoes-de-arquitetura.md#adr-008--desconto-com-autorização-assinada-de-administrador)) |
 | `POST` | `/vendas/{id}/cancelar/` | Todos, com autorização de Admin | `{motivo, autorizador_username?, autorizador_senha?}` — estorna o estoque e cancela ou descarta a NFC-e |
 
 Exemplo de finalização com pagamento dividido:
@@ -143,7 +143,7 @@ Exemplo de finalização com pagamento dividido:
 ```
 
 - **Preços e totais são sempre recalculados no servidor**; o cliente não envia preço nem total.
-- A soma de `valor_aplicado_centavos` precisa ser igual ao total. A mesma forma pode se repetir ([ADR-005](../modelagem/arquitetura/decisoes/ADR-005-pagamentos-multiplos.md)).
+- A soma de `valor_aplicado_centavos` precisa ser igual ao total. A mesma forma pode se repetir ([ADR-005](../decisoes-de-arquitetura.md#adr-005--pagamentos-sem-limite-de-formas-com-repetição)).
 - Pagamento em DINHEIRO sem `valor_recebido_centavos` assume o valor exato, sem troco.
 - Com desconto, envie também `"desconto": {"tipo": "PERCENTUAL", "valor": 1000, "motivo": "Cliente fiel", "autorizacao": "<devolvida por autorizar-desconto>"}`.
 - **Cancelamento:** um administrador logado informa só o `motivo`; um atendente informa também usuário e senha de um administrador. Só é possível cancelar vendas do caixa aberto e, se a NFC-e estiver autorizada, em até 30 minutos após a autorização.
@@ -192,9 +192,9 @@ O [Contrato Inicial da API (PDF)](Contrato%20Inicial%20API%20-%20CentralBeer.pdf
 
 | Fase 1 | Implementação |
 | --- | --- |
-| Autenticação `Authorization: Token` (e sessão na interface) | JWT `Authorization: Bearer` ([ADR-004](../modelagem/arquitetura/decisoes/ADR-004-autenticacao-jwt.md)) |
-| API inicialmente só de leitura | API completa (leitura e escrita), consumida pela própria interface ([ADR-001](../modelagem/arquitetura/decisoes/ADR-001-monolito-modular-com-spa.md)) |
+| Autenticação `Authorization: Token` (e sessão na interface) | JWT `Authorization: Bearer` ([ADR-004](../decisoes-de-arquitetura.md#adr-004--autenticação-jwt-na-api-e-no-frontend)) |
+| API inicialmente só de leitura | API completa (leitura e escrita), consumida pela própria interface ([ADR-001](../decisoes-de-arquitetura.md#adr-001--monólito-modular-com-frontend-spa-em-react)) |
 | Sem documentação interativa | Swagger UI e ReDoc gerados pelo drf-spectacular |
-| Até duas formas de pagamento, sem repetir | Pagamentos sem limite de formas, com repetição ([ADR-005](../modelagem/arquitetura/decisoes/ADR-005-pagamentos-multiplos.md)) |
-| Sem emissão fiscal | Rotas de NFC-e ([ADR-006](../modelagem/arquitetura/decisoes/ADR-006-integracao-focus-nfe.md)) |
-| — | Desconto autorizado ([ADR-008](../modelagem/arquitetura/decisoes/ADR-008-desconto-autorizado.md)), relatórios em CSV e gestão de usuários |
+| Até duas formas de pagamento, sem repetir | Pagamentos sem limite de formas, com repetição ([ADR-005](../decisoes-de-arquitetura.md#adr-005--pagamentos-sem-limite-de-formas-com-repetição)) |
+| Sem emissão fiscal | Rotas de NFC-e ([ADR-006](../decisoes-de-arquitetura.md#adr-006--emissão-de-nfc-e-pela-focus-nfe)) |
+| — | Desconto autorizado ([ADR-008](../decisoes-de-arquitetura.md#adr-008--desconto-com-autorização-assinada-de-administrador)), relatórios em CSV e gestão de usuários |

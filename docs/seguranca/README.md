@@ -107,7 +107,7 @@ Os cabeçalhos e o comportamento corrigidos têm testes automatizados em `apps/c
 | Swagger UI e ReDoc carregados de CDN sem SRI | Versões fixas e imutáveis, CSP restrita ao caminho exato de cada pacote e uso apenas nas páginas de documentação, nunca no frontend da aplicação. Alternativa futura: servir os arquivos localmente com o `drf-spectacular-sidecar`. |
 | `style-src 'unsafe-inline'` em `/api/docs/`, `/api/redoc/` e `/admin/` | Os templates de terceiros (Swagger, ReDoc e Django Admin) têm blocos `<style>`, e o ReDoc injeta estilos em tempo de execução. Scripts continuam sem `'unsafe-inline'`. |
 | Sem COEP nas páginas de documentação da API | Exigiria cabeçalhos CORP de todas as origens externas (CDN e Google Fonts do ReDoc). O isolamento entre origens já é garantido pelo COOP `same-origin`. |
-| Refresh token no `localStorage` | Ver [ADR-004](../modelagem/arquitetura/decisoes/ADR-004-autenticacao-jwt.md). A CSP estrita do front (`script-src 'self'`, sem estilos inline) é a principal mitigação contra XSS. |
+| Refresh token no `localStorage` | Ver [ADR-004](../decisoes-de-arquitetura.md#adr-004--autenticação-jwt-na-api-e-no-frontend). A CSP estrita do front (`script-src 'self'`, sem estilos inline) é a principal mitigação contra XSS. |
 
 ### Observação (fora do escopo de segurança)
 

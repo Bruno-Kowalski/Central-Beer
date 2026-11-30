@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="images/logo.png" alt="Logo CentralBeer" width="220">
+  <img src="frontend/public/logo.png" alt="Logo CentralBeer" width="220">
 </p>
 
 <h1 align="center">CentralBeer</h1>
@@ -143,7 +143,7 @@ A identidade visual do CentralBeer utiliza como principal elemento gráfico uma 
 
 A documentação completa dos protótipos e da identidade visual está disponível em:
 
-- [Protótipos e Identidade Visual](docs/prototipos/README.md)
+- [Protótipos e Identidade Visual](docs/prototipos/Prototipos%20e%20Identidade%20-%20CentralBeer.pdf)
 
 ### Paleta de cores
 
@@ -237,7 +237,7 @@ Em cada app, as **regras de negócio ficam em `services.py`**. Views e serialize
 - um único caixa aberto, garantido por índice único parcial no banco;
 - integração fiscal fora da transação da venda: a falha da Focus NFe nunca desfaz uma venda.
 
-As decisões estão registradas como ADRs em [`docs/modelagem/arquitetura/decisoes/`](docs/modelagem/arquitetura/decisoes/README.md).
+As decisões estão registradas como ADRs em [`docs/modelagem/arquitetura/decisoes/`](docs/decisoes-de-arquitetura.md).
 
 ---
 
@@ -302,20 +302,20 @@ Toda a documentação está na pasta [`docs/`](docs/README.md).
 
 - [API REST — endpoints, perfis, JWT e exemplos](docs/api/README.md)
 - [Integração externa — Focus NFe (NFC-e)](docs/integracao/README.md)
-- [Decisões de arquitetura (ADRs)](docs/modelagem/arquitetura/decisoes/README.md)
+- [Decisões de arquitetura (ADRs)](docs/decisoes-de-arquitetura.md)
 - [Matriz de Rastreabilidade](docs/rastreabilidade/matriz-de-rastreabilidade.md)
 - [Segurança — Bandit, pip-audit e OWASP ZAP](docs/seguranca/README.md)
 - Swagger da aplicação publicada: https://centralbeer-api.onrender.com/api/docs/
 
 **Fase 1 (planejamento):**
 
-- [Documento de Visão](docs/visao/README.md)
-- [Modelagem](docs/modelagem/README.md) — arquitetura, banco de dados, casos de uso e classes
-- [Contrato Inicial da API](docs/api/README.md#contrato-da-fase-1)
-- [Protótipos e Identidade Visual](docs/prototipos/README.md)
-- [Planejamento](docs/planejamento/README.md)
+- [Documento de Visão](docs/visao/Documento%20de%20Visao%20-%20CentralBeer.pdf)
+- [Planejamento](docs/planejamento/Planejamento%20-%20CentralBeer.pdf)
+- [Protótipos e Identidade Visual](docs/prototipos/Prototipos%20e%20Identidade%20-%20CentralBeer.pdf)
+- [Contrato Inicial da API](docs/api/Contrato%20Inicial%20API%20-%20CentralBeer.pdf)
+- Modelagem (arquitetura, banco de dados, casos de uso e classes): ver o [índice da documentação](docs/README.md#fase-1--planejamento)
 
-Os PDFs da Fase 1 foram mantidos como registro do planejamento. Onde a implementação mudou alguma decisão (autenticação, banco, integração externa, pagamentos, hospedagem), a mudança está registrada nos ADRs e nos READMEs de cada pasta.
+Os PDFs da Fase 1 foram mantidos como registro do planejamento. Onde a implementação mudou alguma decisão (autenticação, banco, integração externa, pagamentos, hospedagem), a mudança está registrada nas [alterações na implementação](docs/README.md#alterações-na-implementação-fase-2) e nos [ADRs](docs/decisoes-de-arquitetura.md).
 
 ---
 
@@ -342,7 +342,7 @@ Os PDFs da Fase 1 foram mantidos como registro do planejamento. Onde a implement
 │       ├── pages/       # uma página por módulo
 │       └── utils/       # formatação, cálculos do PDV, downloads
 ├── docs/                # documentação (Fase 1 e Fase 2)
-├── images/
+├── images/              # imagem do README (política de uso de IA)
 ├── .github/workflows/   # CI
 ├── Dockerfile
 ├── entrypoint.sh
@@ -605,7 +605,7 @@ ci: configura testes do Django
 - sem múltiplas filiais, vendas fiadas, entregas ou controle de vasilhames retornáveis;
 - sem cancelamento parcial de vendas e sem alteração retroativa de caixas fechados;
 - o plano gratuito do Render hiberna após cerca de 15 minutos sem uso (primeiro acesso mais lento);
-- o refresh token fica no `localStorage` do navegador — ver [ADR-004](docs/modelagem/arquitetura/decisoes/ADR-004-autenticacao-jwt.md).
+- o refresh token fica no `localStorage` do navegador — ver [ADR-004](docs/decisoes-de-arquitetura.md#adr-004--autenticação-jwt-na-api-e-no-frontend).
 
 ### Próximos passos
 
