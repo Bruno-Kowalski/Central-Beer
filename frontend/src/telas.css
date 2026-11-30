@@ -394,3 +394,122 @@
     padding: 16px;
   }
 }
+
+/* --- Listas e formulários de gestão (etapa 9, parte 2) ---------------------- */
+.cabecalho-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.cabecalho-pagina h2 {
+  margin: 6px 0 0;
+}
+
+.barra-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.barra-filtros > input,
+.barra-filtros > select,
+.barra-filtros > div {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.barra-filtros > input[type="search"] {
+  flex: 2 1 240px;
+}
+
+.barra-filtros > .form-check {
+  flex: 0 0 auto;
+  margin-bottom: 7px;
+}
+
+.barra-filtros .form-label {
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+
+.campos-lado-a-lado {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  color: #999;
+}
+
+/* Recarregando com dados antigos na tela: esmaece sem apagar a lista. */
+.carregando-sobre {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.linha-inativa td {
+  color: #8a8a8a;
+}
+
+.tabela-escura tr.linha-selecionada td {
+  background: rgba(245, 184, 46, 0.08);
+}
+
+.tabela-clicavel tbody tr {
+  cursor: pointer;
+}
+
+.tabela-clicavel tbody tr:hover td,
+.tabela-clicavel tbody tr:focus-visible td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tabela-clicavel tbody tr:focus-visible {
+  outline: 1px solid #725a25;
+}
+
+.tabela-rolavel {
+  max-height: 460px;
+  overflow-y: auto;
+}
+
+.tabela-rolavel thead th {
+  position: sticky;
+  top: 0;
+  background: #171717;
+}
+
+.cancelamento {
+  margin-top: 20px;
+  padding-top: 4px;
+  border-top: 1px solid #262626;
+}
+
+.abas {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .campos-lado-a-lado {
+    grid-template-columns: 1fr;
+  }
+
+  .barra-filtros > input,
+  .barra-filtros > select,
+  .barra-filtros > div {
+    flex-basis: 100%;
+  }
+}

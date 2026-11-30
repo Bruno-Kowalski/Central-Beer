@@ -193,6 +193,8 @@ STORAGES = {
 # ---------------------------------------------------------------------------
 
 CORS_ALLOWED_ORIGINS = env_lista("DJANGO_CORS_ALLOWED_ORIGINS")
+# O front lê o nome do arquivo dos relatórios CSV (o download é feito via axios).
+CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 
 # ---------------------------------------------------------------------------
 # Django REST Framework
