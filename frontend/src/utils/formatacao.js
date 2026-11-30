@@ -71,3 +71,14 @@ export function formatarData(valor) {
 }
 
 export const NOMES_PERFIL = { ADMINISTRADOR: "Administrador", ATENDENTE: "Atendente" };
+
+/** Data de hoje no fuso de Brasília, no formato da API ("2026-11-29"). */
+export function hojeISO() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+}
+
+/** Centavos → texto editável sem "R$" (4750 → "47,50"); vazio para null. */
+export function centavosParaTexto(centavos) {
+  if (centavos === null || centavos === undefined) return "";
+  return formatarCentavos(centavos).replace(/^-?R\$\s/, (m) => (m.startsWith("-") ? "-" : ""));
+}
