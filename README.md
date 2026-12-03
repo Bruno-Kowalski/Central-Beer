@@ -24,7 +24,7 @@
 **Curso:** Análise e Desenvolvimento de Sistemas  
 **Disciplina:** Desenvolvimento Web  
 **Turma / Semestre:** Turma A / 2026.2  
-**Professor(a):** Felippe Pires Ferreira  
+**Professor(a):** Felippe Pires Ferreira  / William Ribeiro da Silva 
 **Status do projeto:** Fase 2 — aplicação implementada, testada e publicada
 
 | Ambiente | Endereço |
